@@ -52,6 +52,9 @@ jobs:
       - name: Build the desktop app
         run: cargo build --release --target ${{ matrix.target }}
         working-directory: desktop
+      - name: Install NSIS
+        if: startsWith(matrix.target, 'x86_64')
+        run: choco install nsis -y --no-progress
       - name: Package
         shell: pwsh
         run: |
@@ -62,7 +65,9 @@ jobs:
           Copy-Item $exe "dist/StudioPresence-$version-windows-$arch-portable.exe"
           if ($arch -eq "x64") {
             Copy-Item plugin/build/StudioPresence.rbxm dist/StudioPresence.rbxm
-            & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" /V2 "/DVERSION=$version" "/DEXE=..\$exe" "/DPLUGIN=..\plugin\build\StudioPresence.rbxm" "/DOUT=..\dist\StudioPresence-$version-windows-x64-setup.exe" installer/StudioPresence.nsi
+            $nsis = @("${env:ProgramFiles(x86)}\NSIS\makensis.exe", "$env:ProgramFiles\NSIS\makensis.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+            if (-not $nsis) { $nsis = (Get-Command makensis).Source }
+            & $nsis /V2 "/DVERSION=$version" "/DEXE=..\$exe" "/DPLUGIN=..\plugin\build\StudioPresence.rbxm" "/DOUT=..\dist\StudioPresence-$version-windows-x64-setup.exe" installer/StudioPresence.nsi
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }
       - uses: actions/upload-artifact@v4
