@@ -26,7 +26,8 @@ const MUTED: u8 = 4;
 pub fn state(core: &Core) -> Value {
     let startup = platform::startup_enabled();
     let discord_running = platform::discord_available();
-    let plugin_installed = platform::studio_plugins_dir().is_some_and(|dir| dir.join(brand::PLUGIN_FILE_NAME).exists() || dir.join(brand::LEGACY_PLUGIN_FILE_NAME).exists());
+    let plugin_installed = platform::studio_plugins_dir()
+        .is_some_and(|dir| dir.join(brand::PLUGIN_FILE_NAME).exists() || dir.join(brand::LEGACY_PLUGIN_FILE_NAME).exists());
     let stats = platform::process_stats();
     let mut state = core.lock();
     let now = Instant::now();
@@ -239,8 +240,7 @@ pub fn install_plugin(core: &Core) -> bool {
     let written = (|| -> std::io::Result<()> {
         use std::io::{Error, ErrorKind};
 
-        let template = std::str::from_utf8(brand::PLUGIN_FILE)
-            .map_err(|error| Error::new(ErrorKind::InvalidData, error))?;
+        let template = std::str::from_utf8(brand::PLUGIN_FILE).map_err(|error| Error::new(ErrorKind::InvalidData, error))?;
         if !template.contains("STUDIO_PRESENCE_INSTALL_TOKEN") || !template.contains("STUDIO_PRESENCE_INSTALL_PORT") {
             return Err(Error::new(ErrorKind::InvalidData, "Invalid plugin template"));
         }
@@ -303,7 +303,9 @@ pub fn action(core: &Core, request: &Value) -> Result<(), String> {
         "check_updates" => queue(UiCommand::CheckUpdates),
         "install_update" => queue(UiCommand::InstallUpdate),
         "exit" => queue(UiCommand::Exit),
-        "install_plugin" => { install_plugin(core); }
+        "install_plugin" => {
+            install_plugin(core);
+        }
         "startup" => {
             if platform::set_startup(flag("on")).is_err() {
                 core.toast("Windows did not allow the startup entry to be changed.");

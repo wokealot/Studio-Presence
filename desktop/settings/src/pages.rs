@@ -511,13 +511,7 @@ fn general(c: &Config, state: &Value) -> Page {
     });
     p.button("Apply port", "Restarts the local connection on the port above.", "Restart", send("restart_server"));
     p.section("Updates");
-    tog!(
-        p,
-        c,
-        "Check for updates when the app starts",
-        "Contacts GitHub once per start.",
-        general.check_updates_on_start
-    );
+    tog!(p, c, "Check for updates when the app starts", "Contacts GitHub once per start.", general.check_updates_on_start);
     p.button("Updates", "", "Check now", send("check_updates"));
     p.value("Status", text_of(state, &["update"]), if state["update_available"].as_bool().unwrap_or(false) { GOOD } else { 0 });
     if state["update_install_supported"].as_bool().unwrap_or(false) {

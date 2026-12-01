@@ -82,7 +82,11 @@ pub fn install(version: &str) -> std::io::Result<()> {
         .env("STUDIO_PRESENCE_UPDATE_PID", std::process::id().to_string())
         .creation_flags(0x0800_0000)
         .status()?;
-    if status.success() { Ok(()) } else { Err(std::io::Error::other("installer update failed")) }
+    if status.success() {
+        Ok(())
+    } else {
+        Err(std::io::Error::other("installer update failed"))
+    }
 }
 
 #[cfg(not(windows))]
