@@ -298,6 +298,7 @@ pub fn run(core: Arc<Core>, mut connector: Box<dyn Connector>, application_id: &
         let identity =
             resolved.view.as_ref().filter(|_| wanted.is_some()).map(|view| (&view.session_id, &view.project, &view.script, &view.activity));
         let urgent = urgent
+            || (wanted.is_none() && shown_identity.is_some())
             || identity.is_some_and(|identity| {
                 Some(identity) != shown_identity.as_ref().map(|(session, project, script, activity)| (session, project, script, activity))
             });

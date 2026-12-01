@@ -415,18 +415,25 @@ fn privacy(c: &Config, state: &Value) -> Page {
 }
 
 fn sessions(c: &Config, state: &Value) -> Page {
-    let mut p = Page::new("Sessions", "Every open Studio window that is connected.");
+    let mut p = Page::new("Sessions", "Open Studio windows and their connection status.");
     pick!(p, c, "Show the session that is", "Studio does not tell plugins which window they run in, so \u{201c}Foreground\u{201d} matches the window title against place names and falls back to the most recently active one.", SessionMode, sessions.mode);
     let list = state["sessions"].as_array().cloned().unwrap_or_default();
+    if c.sessions.mode == SessionMode::Manual && !list.iter().any(|session| session["selected"].as_bool() == Some(true)) {
+        p.note("Choose a connected window to show on Discord.");
+    }
     if list.is_empty() {
-        p.note("No Studio window is connected. Open a place in Studio with the bundled plugin installed.");
+        p.note("No Roblox Studio windows are open.");
     }
     for session in list {
         let id = session["id"].as_str().unwrap_or_default().to_owned();
         p.section(session["name"].as_str().unwrap_or("Studio"));
         let what = session["what"].as_str().unwrap_or_default();
+        if !session["connected"].as_bool().unwrap_or(true) {
+            p.value("Connection", what, WARN);
+            continue;
+        }
         if session["selected"].as_bool().unwrap_or(false) {
-            p.value("Now", format!("{what}  \u{b7}  shown on Discord"), GOOD);
+            p.value("Now", format!("{what}  \u{b7}  selected for Discord"), GOOD);
         } else {
             p.value("Now", what, 0);
         }
