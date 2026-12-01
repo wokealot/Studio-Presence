@@ -45,7 +45,10 @@ jobs:
           targets: ${{ matrix.target }}
       - uses: CompeyDev/setup-rokit@v0.1.2
       - name: Build the Studio plugin
-        run: rojo build plugin/default.project.json -o plugin/build/StudioPresence.rbxm
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force plugin/build | Out-Null
+          rojo build plugin/default.project.json -o plugin/build/StudioPresence.rbxm
       - name: Build the desktop app
         run: cargo build --release --target ${{ matrix.target }}
         working-directory: desktop

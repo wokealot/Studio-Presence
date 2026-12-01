@@ -14,10 +14,10 @@ assets/    icon artwork and Discord art assets
 ## Commands
 
 ```bash
-rokit install                                   # rojo, selene, stylua (pinned in rokit.toml)
-rojo build plugin/default.project.json -o plugin/build/StudioPresence.rbxm
+rokit install                                   # rojo and selene (pinned in rokit.toml)
+mkdir -p plugin/build && rojo build plugin/default.project.json -o plugin/build/StudioPresence.rbxm
 cd desktop && cargo fmt && cargo clippy --all-targets && cargo test && cargo build --release
-cd plugin && selene src && stylua --check src
+cd plugin && selene src
 scripts/test-plugin.sh                          # Linux/macOS end-to-end test
 ```
 
@@ -27,7 +27,7 @@ Build the plugin before the app so it's bundled (the app still builds without it
 
 - **Rust, 69 tests**: template rendering and missing placeholders; privacy rules, privacy overriding templates, hidden-field leakage; Unicode names and truncation; `line:column` formatting; session switching, selection modes, expiry; timer modes and resets; idle behaviours; duplicate suppression and Discord rate limiting; invalid payloads, unknown fields, oversized and malformed HTTP, slow clients, auth, pairing lockout, browser-origin and DNS-rebinding requests, rate limiting; settings round trip, migration, corrupted files, clamping; Discord connection loss, restart and reconnection with the timer preserved, invalid application ID, manual connect; clean shutdown clearing the presence. A mock Studio client and a mock Discord IPC endpoint are in `desktop/tests/common`.
 - **Plugin end-to-end** (`scripts/test-plugin.sh`): the real plugin modules (SessionManager, ActivityTracker, ScriptTracker, ProjectTracker, Trove) run in Luau with Studio APIs mocked, against the real companion and a mock Discord. Covers pairing (wrong and right code), viewing vs editing, cursor debounce, renames, privacy mode from Studio (and that no names are sent while it's on), building, deleting the open script, command bar, decay to idle states, 200 s of heartbeats, disabling/re-enabling, connection cleanup on unload, `line:column` and Unicode columns reaching Discord, and the presence clearing on unload.
-- **Lint**: `cargo fmt --check`, `cargo clippy -D warnings` (Linux core and Windows UI), `selene`, `stylua --check`.
+- **Lint**: `cargo fmt --check`, `cargo clippy -D warnings` (Linux core and Windows UI), `selene`. (StyLua is not enforced: the house style puts a space before type colons, which StyLua removes.)
 
 ## Manual test checklist (Windows + Studio + Discord)
 

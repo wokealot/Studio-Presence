@@ -44,10 +44,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: CompeyDev/setup-rokit@v0.1.2
       - name: Lint
-        run: |
-          selene src
-          stylua --check src
+        run: selene src
         working-directory: plugin
       - name: Build
-        run: rojo build default.project.json -o build/StudioPresence.rbxm
+        run: |
+          mkdir -p build
+          rojo build default.project.json -o build/StudioPresence.rbxm
         working-directory: plugin
