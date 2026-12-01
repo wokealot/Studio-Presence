@@ -68,6 +68,15 @@ impl From<io::Error> for RpcError {
     }
 }
 
+fn reply_time_remaining(deadline: Instant) -> io::Result<Duration> {
+    let remaining = deadline.saturating_duration_since(Instant::now());
+    if remaining.is_zero() {
+        Err(io::ErrorKind::TimedOut.into())
+    } else {
+        Ok(remaining)
+    }
+}
+
 pub struct Client {
     pipe: Box<dyn Pipe>,
     nonce: u64,
@@ -93,7 +102,7 @@ impl Client {
 
     fn handshake(&mut self, application_id: &str) -> Result<(), RpcError> {
         self.write_frame(OP_HANDSHAKE, &json!({ "v": 1, "client_id": application_id }))?;
-        let (op, payload) = self.read_frame()?;
+        let (op, payload) = self.read_frame(Instant::now() + REPLY_TIMEOUT)?;
         match op {
             OP_FRAME if payload.get("evt").and_then(Value::as_str) == Some("READY") => Ok(()),
             OP_CLOSE if payload.get("code").and_then(Value::as_i64) == Some(4000) => Err(RpcError::InvalidApplicationId),
@@ -112,16 +121,16 @@ impl Client {
         Ok(())
     }
 
-    fn read_frame(&mut self) -> Result<(u32, Value), RpcError> {
+    fn read_frame(&mut self, deadline: Instant) -> Result<(u32, Value), RpcError> {
         let mut header = [0u8; 8];
-        self.pipe.read_exact(&mut header, REPLY_TIMEOUT)?;
+        self.pipe.read_exact(&mut header, reply_time_remaining(deadline)?)?;
         let op = u32::from_le_bytes([header[0], header[1], header[2], header[3]]);
         let length = u32::from_le_bytes([header[4], header[5], header[6], header[7]]) as usize;
         if length > MAX_FRAME_BYTES {
             return Err(RpcError::Protocol("oversized frame"));
         }
         let mut body = vec![0u8; length];
-        self.pipe.read_exact(&mut body, REPLY_TIMEOUT)?;
+        self.pipe.read_exact(&mut body, reply_time_remaining(deadline)?)?;
         let payload = serde_json::from_slice(&body).unwrap_or(Value::Null);
         Ok((op, payload))
     }
@@ -135,9 +144,10 @@ impl Client {
             args["activity"] = activity.clone();
         }
         self.write_frame(OP_FRAME, &json!({ "cmd": "SET_ACTIVITY", "args": args, "nonce": nonce }))?;
+        let deadline = Instant::now() + REPLY_TIMEOUT;
         // Unrelated frames may arrive first; skip a bounded number of them.
         for _ in 0..8 {
-            let (op, payload) = self.read_frame()?;
+            let (op, payload) = self.read_frame(deadline)?;
             match op {
                 OP_PING => self.write_frame(OP_PONG, &payload)?,
                 OP_CLOSE => return Err(RpcError::Io(io::ErrorKind::ConnectionAborted.into())),
@@ -298,6 +308,7 @@ pub fn run(core: Arc<Core>, mut connector: Box<dyn Connector>, application_id: &
         let identity =
             resolved.view.as_ref().filter(|_| wanted.is_some()).map(|view| (&view.session_id, &view.project, &view.script, &view.activity));
         let urgent = urgent
+            || (wanted.is_none() && shown_identity.is_some())
             || identity.is_some_and(|identity| {
                 Some(identity) != shown_identity.as_ref().map(|(session, project, script, activity)| (session, project, script, activity))
             });
@@ -414,6 +425,11 @@ mod tests {
         assert_eq!(publisher.plan("a", now + Duration::from_secs(60), Duration::from_secs(4), false), Plan::Nothing);
         publisher.forget();
         assert_eq!(publisher.plan("a", now + Duration::from_secs(60), Duration::from_secs(4), false), Plan::Send);
+    }
+
+    #[test]
+    fn a_reply_cannot_start_another_read_after_its_deadline() {
+        assert_eq!(reply_time_remaining(Instant::now()).unwrap_err().kind(), io::ErrorKind::TimedOut);
     }
 
     #[test]

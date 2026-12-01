@@ -15,7 +15,6 @@ export struct Row {
     text: string,
     tone: int,
     primary: bool,
-    big: bool,
 }
 
 export struct Section {
@@ -158,9 +157,7 @@ component SettingRow inherits Rectangle {
             if root.item.kind == 4: Label {
                 text: root.item.text;
                 color: Theme.tone(root.item.tone);
-                font-size: root.item.big ? 26px : 14px;
-                font-weight: root.item.big ? 600 : 400;
-                letter-spacing: root.item.big ? 2px : 0px;
+                font-size: 14px;
                 horizontal-alignment: right;
             }
         }

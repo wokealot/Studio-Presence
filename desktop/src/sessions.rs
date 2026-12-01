@@ -30,9 +30,28 @@ pub struct Session {
     pub playtest: Option<(PlaytestMode, Instant)>,
     pub anchors: Anchors,
     pub ignored: bool,
+    window_confirmed: bool,
 }
 
 impl Session {
+    fn deadline(&self, timeout: Duration) -> Instant {
+        // Studio may delay requests from a background window for more than a minute.
+        let timeout = if self.window_confirmed { timeout.max(Duration::from_secs(180)) } else { timeout };
+        self.last_seen + timeout
+    }
+
+    pub(crate) fn matching_window(&self, titles: &[String]) -> Option<usize> {
+        let names = [self.place.place_name.as_deref(), self.place.project_name.as_deref()];
+        titles.iter().position(|title| {
+            let title = title.strip_suffix(" - Roblox Studio").unwrap_or(title);
+            names.iter().flatten().any(|name| {
+                let name = name.trim();
+                !name.is_empty()
+                    && (title.eq_ignore_ascii_case(name) || title.split(" - ").any(|part| part.trim().eq_ignore_ascii_case(name)))
+            })
+        })
+    }
+
     fn script_key(report: &ActivityReport) -> Option<(&Option<String>, &Option<String>)> {
         report.script.as_ref().map(|s| (&s.path, &s.name))
     }
@@ -129,6 +148,7 @@ impl SessionTable {
             playtest: None,
             anchors: Anchors { session: unix, script: unix, activity: unix, timer: unix },
             ignored: false,
+            window_confirmed: false,
         });
         &self.list[self.list.len() - 1]
     }
@@ -147,10 +167,23 @@ impl SessionTable {
         self.manual = None;
     }
 
+    pub fn confirm_open_windows(&mut self, mut titles: Vec<String>) -> bool {
+        let mut changed = false;
+        for session in &mut self.list {
+            let matched = session.matching_window(&titles);
+            if let Some(index) = matched {
+                titles.remove(index);
+            }
+            changed |= session.window_confirmed != matched.is_some();
+            session.window_confirmed = matched.is_some();
+        }
+        changed
+    }
+
     /// Drops sessions and playtests whose heartbeat is overdue. Returns true on change.
     pub fn sweep(&mut self, now: Instant, timeout: Duration) -> bool {
         let before = self.list.len();
-        self.list.retain(|s| now.saturating_duration_since(s.last_seen) < timeout);
+        self.list.retain(|session| now < session.deadline(timeout));
         let mut changed = before != self.list.len();
         for session in &mut self.list {
             if let Some((_, seen)) = session.playtest {
@@ -170,7 +203,7 @@ impl SessionTable {
 
     /// Earliest moment at which `sweep` could remove something.
     pub fn next_expiry(&self, timeout: Duration) -> Option<Instant> {
-        self.list.iter().flat_map(|s| [Some(s.last_seen), s.playtest.map(|(_, seen)| seen)]).flatten().map(|seen| seen + timeout).min()
+        self.list.iter().flat_map(|s| [Some(s.deadline(timeout)), s.playtest.map(|(_, seen)| seen + timeout)]).flatten().min()
     }
 
     /// Records a playtest reported from a play-mode data model. Studio does not
@@ -209,9 +242,7 @@ impl SessionTable {
         match mode {
             SessionMode::MostRecentlyActive => self.most_recently_active(),
             SessionMode::MostRecentlyOpened => eligible().max_by_key(|s| s.opened_order),
-            SessionMode::Manual => {
-                self.manual.as_deref().and_then(|id| eligible().find(|s| s.id == id)).or_else(|| self.most_recently_active())
-            }
+            SessionMode::Manual => self.manual.as_deref().and_then(|id| eligible().find(|s| s.id == id)),
             SessionMode::Foreground => {
                 let by_title = foreground_title.and_then(|title| {
                     let mut hits =

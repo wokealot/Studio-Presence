@@ -5,6 +5,7 @@ use std::fs::{File, OpenOptions};
 use std::io::{self, Read, Write};
 use std::os::windows::io::AsRawHandle;
 use std::ptr::{null, null_mut};
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use windows_sys::Win32::Foundation::{
@@ -26,7 +27,9 @@ use windows_sys::Win32::System::Threading::{
 };
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
 use windows_sys::Win32::UI::Shell::ShellExecuteW;
-use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowTextW, GetWindowThreadProcessId, SW_SHOWNORMAL};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    EnumWindows, GetForegroundWindow, GetWindow, GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible, GW_OWNER, SW_SHOWNORMAL,
+};
 
 use super::{Connector, Pipe, ProcessStats};
 use crate::brand;
@@ -126,19 +129,54 @@ pub fn studio_running() -> Option<bool> {
 pub fn foreground() -> Foreground {
     // SAFETY: GetForegroundWindow has no preconditions and may return null.
     let window: HWND = unsafe { GetForegroundWindow() };
+    studio_window_title(window).map_or(Foreground::Other, Foreground::Studio)
+}
+
+/// Lists visible top-level Studio windows, including minimized and background windows.
+pub fn studio_window_titles() -> Vec<String> {
+    static CACHE: Mutex<Option<(Instant, Vec<String>)>> = Mutex::new(None);
+    let mut cache = CACHE.lock().unwrap_or_else(|error| error.into_inner());
+    if let Some((time, titles)) = &*cache {
+        if time.elapsed() < Duration::from_secs(1) {
+            return titles.clone();
+        }
+    }
+
+    unsafe extern "system" fn collect(window: HWND, data: isize) -> i32 {
+        // SAFETY: EnumWindows calls this synchronously with a live window handle
+        // and the pointer to the local vector supplied below.
+        if unsafe { IsWindowVisible(window) == 0 || !GetWindow(window, GW_OWNER).is_null() } {
+            return 1;
+        }
+        if let Some(title) = studio_window_title(window).filter(|title| !title.is_empty()) {
+            let titles = unsafe { &mut *(data as *mut Vec<String>) };
+            titles.push(title);
+        }
+        1
+    }
+
+    let mut titles = Vec::<String>::new();
+    // SAFETY: the callback uses this vector pointer only during enumeration.
+    unsafe { EnumWindows(Some(collect), (&mut titles as *mut Vec<String>) as isize) };
+    titles.sort_unstable();
+    *cache = Some((Instant::now(), titles.clone()));
+    titles
+}
+
+fn studio_window_title(window: HWND) -> Option<String> {
     if window.is_null() {
-        return Foreground::Other;
+        return None;
     }
     let mut pid = 0u32;
     // SAFETY: `window` is a window handle and `pid` is writable.
     unsafe { GetWindowThreadProcessId(window, &mut pid) };
     if pid == 0 {
-        return Foreground::Other;
+        return None;
     }
     // SAFETY: OpenProcess returns null on failure, which is checked.
     let process = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
     if process.is_null() {
-        return Foreground::Other;
+        return None;
     }
     let mut path = [0u16; MAX_PATH as usize * 2];
     let mut length = path.len() as u32;
@@ -150,17 +188,17 @@ pub fn foreground() -> Foreground {
         ok
     };
     if ok == 0 {
-        return Foreground::Other;
+        return None;
     }
     let image = String::from_utf16_lossy(&path[..length as usize]);
     let is_studio = image.rsplit(['\\', '/']).next().is_some_and(|name| name.eq_ignore_ascii_case(brand::STUDIO_PROCESS_NAME));
     if !is_studio {
-        return Foreground::Other;
+        return None;
     }
     let mut title = [0u16; 512];
     // SAFETY: `title` has room for the stated number of UTF-16 units.
     let copied = unsafe { GetWindowTextW(window, title.as_mut_ptr(), title.len() as i32) };
-    Foreground::Studio(String::from_utf16_lossy(&title[..copied.max(0) as usize]))
+    Some(String::from_utf16_lossy(&title[..copied.max(0) as usize]))
 }
 
 pub fn process_stats() -> Option<ProcessStats> {

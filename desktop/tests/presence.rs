@@ -242,6 +242,35 @@ fn manual_foreground_and_ignored_session_selection() {
 }
 
 #[test]
+fn manual_mode_waits_without_an_available_selection() {
+    let (core, token, first) = editing_core("manual-waits", sharing_config());
+    let second = connect(&core, &token, "Tower Defense", 88);
+    core.update_config(|c| c.sessions.mode = SessionMode::Manual);
+    assert_eq!(desired(&core), Desired::Clear(ClearReason::NoManualSession));
+    core.lock().sessions.manual = Some(first.clone());
+    core.lock().sessions.get_mut(&first).unwrap().ignored = true;
+    assert_eq!(desired(&core), Desired::Clear(ClearReason::NoManualSession));
+    assert_eq!(call(&core, "POST", "/v1/session/disconnect", Some(&token), json!({ "session_id": first })).0, 200);
+    assert!(core.lock().sessions.get(&second).is_some());
+    assert_eq!(desired(&core), Desired::Clear(ClearReason::NoManualSession));
+}
+
+#[test]
+fn confirmed_background_windows_survive_delayed_heartbeats() {
+    let (core, token, first) = editing_core("background", sharing_config());
+    let second = connect(&core, &token, "Tower Defense", 88);
+    let later = Instant::now() + Duration::from_secs(90);
+    let mut state = core.lock();
+    assert!(state.sessions.confirm_open_windows(vec!["Anime RPG - Roblox Studio".into()]));
+    assert!(state.resolve(&env_at(later)).1);
+    assert!(state.sessions.get(&first).is_some());
+    assert!(state.sessions.get(&second).is_none());
+    assert!(state.sessions.confirm_open_windows(Vec::new()));
+    assert!(state.resolve(&env_at(later)).1);
+    assert!(state.sessions.is_empty());
+}
+
+#[test]
 fn sessions_expire_without_heartbeats() {
     let (core, token, session) = editing_core("expiry", sharing_config());
     let later = Instant::now() + Duration::from_secs(44);

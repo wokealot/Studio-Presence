@@ -113,6 +113,7 @@ pub enum ClearReason {
     Disabled,
     Paused,
     NoSession,
+    NoManualSession,
     HiddenProject,
     Unfocused,
     Idle,
@@ -124,6 +125,7 @@ impl ClearReason {
             ClearReason::Disabled => "Rich Presence is turned off",
             ClearReason::Paused => "Sharing is paused",
             ClearReason::NoSession => "Waiting for Roblox Studio",
+            ClearReason::NoManualSession => "Choose a connected Studio window in Sessions",
             ClearReason::HiddenProject => "This project is set to hidden",
             ClearReason::Unfocused => "Hidden while Studio is in the background",
             ClearReason::Idle => "Hidden while idle",
@@ -201,7 +203,12 @@ pub fn resolve(config: &Config, sessions: &SessionTable, switches: &Switches, en
         return clear(ClearReason::Paused, earliest(deadline, switches.pause_deadline), view);
     }
     let (Some(session), Some(kind)) = (session, kind) else {
-        return clear(ClearReason::NoSession, deadline, view);
+        let reason = if config.sessions.mode == crate::config::SessionMode::Manual && !sessions.is_empty() {
+            ClearReason::NoManualSession
+        } else {
+            ClearReason::NoSession
+        };
+        return clear(reason, deadline, view);
     };
     deadline = earliest(deadline, idle_recheck);
 

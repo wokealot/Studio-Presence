@@ -24,6 +24,10 @@ const MUTED: u8 = 4;
 
 /// Everything the settings window shows, in one document.
 pub fn state(core: &Core) -> Value {
+    state_with_windows(core, platform::studio_window_titles())
+}
+
+fn state_with_windows(core: &Core, studio_windows: Vec<String>) -> Value {
     let startup = platform::startup_enabled();
     let discord_running = platform::discord_available();
     let plugin_installed = platform::studio_plugins_dir()
@@ -56,7 +60,7 @@ pub fn state(core: &Core) -> Value {
             (json!({ "live": false, "note": format!("Nothing is shown on Discord right now. {}.", reason.describe()) }), false)
         }
     };
-    let showing = sessions_connected > 0 && matches!(rt.published, Published::Showing(_));
+    let showing = live && matches!(rt.published, Published::Showing(_));
     let hero = if !config.setup_complete {
         ("Setup is not finished", "Open Setup to choose what to share. Nothing is shared until you do.".to_owned(), false)
     } else if !config.enabled {
@@ -109,7 +113,7 @@ pub fn state(core: &Core) -> Value {
         ("Waiting for Discord", WARN)
     };
     let selected = resolved.view.as_ref().map(|v| v.session_id.clone());
-    let sessions: Vec<Value> = state
+    let mut sessions: Vec<Value> = state
         .sessions
         .iter()
         .map(|s| {
@@ -118,9 +122,20 @@ pub fn state(core: &Core) -> Value {
                 (None, Some(script)) => format!("Script: {}", script.name.as_deref().unwrap_or("unnamed")),
                 (None, None) => "In Studio".to_owned(),
             };
-            json!({ "id": s.id, "name": s.display_name(), "what": what, "selected": selected.as_deref() == Some(s.id.as_str()), "ignored": s.ignored })
+            json!({ "id": s.id, "name": s.display_name(), "what": what, "selected": selected.as_deref() == Some(s.id.as_str()), "ignored": s.ignored, "connected": true })
         })
         .collect();
+    let mut unmatched_windows = studio_windows;
+    for session in state.sessions.iter() {
+        if let Some(index) = session.matching_window(&unmatched_windows) {
+            unmatched_windows.remove(index);
+        }
+    }
+    sessions.extend(unmatched_windows.into_iter().map(|title| {
+        let name = title.strip_suffix(" - Roblox Studio").unwrap_or(&title);
+        json!({ "name": name, "what": "Waiting for the Studio plugin", "connected": false })
+    }));
+
     let pause_index = match rt.pause {
         crate::app::Pause::Until(end) if end > now => {
             if end.saturating_duration_since(now) > Duration::from_secs(15 * 60) {
@@ -314,7 +329,13 @@ pub fn action(core: &Core, request: &Value) -> Result<(), String> {
         }
         "select_session" => {
             let id = text("id").ok_or("missing id")?;
-            core.lock().sessions.manual = Some(id);
+            {
+                let mut state = core.lock();
+                if !state.sessions.get(&id).is_some_and(|session| !session.ignored) {
+                    return Err("This Studio window is no longer available.".into());
+                }
+                state.sessions.manual = Some(id);
+            }
             core.update_config(|c| c.sessions.mode = crate::config::SessionMode::Manual);
         }
         "ignore_session" => {
@@ -370,4 +391,32 @@ pub fn action(core: &Core, request: &Value) -> Result<(), String> {
         _ => return Err(format!("unknown action {name}")),
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lists_open_windows_even_before_the_plugin_connects() {
+        let core = Core::new(crate::config::Paths::in_dir(&std::env::temp_dir()), Config::default(), None);
+        let now = Instant::now();
+        core.lock().sessions.connect(
+            "first".into(),
+            crate::protocol::PlaceInfo { place_name: Some("Arena".into()), ..Default::default() },
+            "0.2.3".into(),
+            Default::default(),
+            now,
+            unix_now(),
+        );
+        let titles = ["Arena - Roblox Studio", "Other - Roblox Studio", "Third - Roblox Studio"];
+        let state = state_with_windows(&core, titles.into_iter().map(str::to_owned).collect());
+        let sessions = state["sessions"].as_array().unwrap();
+        assert_eq!(sessions.len(), 3);
+        assert_eq!(sessions[0]["id"], "first");
+        assert_eq!(sessions[0]["connected"], true);
+        assert_eq!(sessions[1]["name"], "Other");
+        assert_eq!(sessions[2]["name"], "Third");
+        assert_eq!(sessions[2]["connected"], false);
+    }
 }

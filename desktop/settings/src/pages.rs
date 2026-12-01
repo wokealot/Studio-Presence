@@ -52,7 +52,6 @@ pub struct Item {
     pub text: String,
     pub tone: i32,
     pub primary: bool,
-    pub big: bool,
 }
 
 pub struct Page {
@@ -145,24 +144,6 @@ fn text_of(state: &Value, path: &[&str]) -> String {
 
 fn tone_of(state: &Value, key: &str) -> i32 {
     state[key]["tone"].as_i64().unwrap_or(0) as i32
-}
-
-fn pairing_rows(page: &mut Page, state: &Value) {
-    page.button(
-        "Pair the Studio plugin",
-        "Shows a six-digit code for five minutes. Type it into the Studio Presence panel in Studio.",
-        "Show code",
-        send("pair"),
-    );
-    let (text, tone, big) = match (state["pairing"]["code"].as_str(), state["paired"].as_bool().unwrap_or(false)) {
-        (Some(code), _) if code.len() == 6 => {
-            let left = state["pairing"]["seconds"].as_u64().unwrap_or(0);
-            (format!("{} {}   ({}:{:02} left)", &code[..3], &code[3..], left / 60, left % 60), 0, true)
-        }
-        (_, true) => ("Paired".to_owned(), GOOD, false),
-        _ => ("Not paired".to_owned(), MUTED, false),
-    };
-    page.push(Item { kind: VALUE, label: "Pairing code".into(), text, tone, big, ..Item::default() }, None);
 }
 
 fn startup_row(page: &mut Page, state: &Value) {
@@ -415,18 +396,25 @@ fn privacy(c: &Config, state: &Value) -> Page {
 }
 
 fn sessions(c: &Config, state: &Value) -> Page {
-    let mut p = Page::new("Sessions", "Every open Studio window that is connected.");
+    let mut p = Page::new("Sessions", "Open Studio windows and their connection status.");
     pick!(p, c, "Show the session that is", "Studio does not tell plugins which window they run in, so \u{201c}Foreground\u{201d} matches the window title against place names and falls back to the most recently active one.", SessionMode, sessions.mode);
     let list = state["sessions"].as_array().cloned().unwrap_or_default();
+    if c.sessions.mode == SessionMode::Manual && !list.iter().any(|session| session["selected"].as_bool() == Some(true)) {
+        p.note("Choose a connected window to show on Discord.");
+    }
     if list.is_empty() {
-        p.note("No Studio window is connected. Open a place in Studio with the bundled plugin installed.");
+        p.note("No Roblox Studio windows are open.");
     }
     for session in list {
         let id = session["id"].as_str().unwrap_or_default().to_owned();
         p.section(session["name"].as_str().unwrap_or("Studio"));
         let what = session["what"].as_str().unwrap_or_default();
+        if !session["connected"].as_bool().unwrap_or(true) {
+            p.value("Connection", what, WARN);
+            continue;
+        }
         if session["selected"].as_bool().unwrap_or(false) {
-            p.value("Now", format!("{what}  \u{b7}  shown on Discord"), GOOD);
+            p.value("Now", format!("{what}  \u{b7}  selected for Discord"), GOOD);
         } else {
             p.value("Now", what, 0);
         }
@@ -558,17 +546,6 @@ fn advanced(c: &Config, state: &Value) -> Page {
         "Clear",
         Act::Send(json!({ "action": "pause", "seconds": 0 })),
     );
-    p.button(
-        "Pairing",
-        "Disconnects all Studio windows and revokes the current plugin credential.",
-        "Reset pairing",
-        Act::Confirm(
-            json!({ "action": "reset_pairing" }),
-            "Reinstall the bundled plugin to reconnect, or use a new code for the standalone plugin.",
-        ),
-    );
-    p.section("Manual pairing");
-    pairing_rows(&mut p, state);
     p.section("Support");
     p.button("Logs", "Logs hold connection events and error codes, never project or script names.", "Open folder", open("logs"));
     p.button("Diagnostic report", "Versions and connection states only. Safe to paste into a bug report.", "Copy", send("copy_report"));

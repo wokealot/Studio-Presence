@@ -2,6 +2,13 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 0.2.4
+
+- Show background and minimized Studio windows in Sessions.
+- Keep manual selection from switching to another window.
+- Retry rejected check-ins and limit waits for Discord replies.
+- Remove manual pairing controls from Settings.
+
 ## 0.2.3
 
 - Keep cursor positions through temporary Studio read failures.

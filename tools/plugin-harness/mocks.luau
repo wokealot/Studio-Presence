@@ -191,6 +191,10 @@ Services = {
 	HttpService = {
 		RequestAsync = function(_, Request)
 			HttpCount += 1
+			local Response = HttpOverride and HttpOverride(Request)
+			if Response then
+				return Response
+			end
 			local Status, Body = __http(Request.Method, Request.Url, __json_encode(Request.Headers or {}), Request.Body or "")
 			if Status == 0 then
 				error("HttpError: ConnectFail")

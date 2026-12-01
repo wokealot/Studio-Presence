@@ -76,6 +76,10 @@ pub fn https_get(_host: &str, _path: &str) -> io::Result<String> {
     Err(io::Error::other("only available on Windows"))
 }
 
+pub fn studio_window_titles() -> Vec<String> {
+    Vec::new()
+}
+
 pub fn studio_plugins_dir() -> Option<std::path::PathBuf> {
     None
 }

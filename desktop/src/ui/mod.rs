@@ -518,14 +518,23 @@ impl Ui {
     }
 
     fn check_studio_closed(&self) {
+        let running = platform::studio_running();
+        let titles = if running == Some(true) { Some(platform::studio_window_titles()) } else { None };
         let mut state = self.state();
-        if state.sessions.is_empty() || platform::studio_running() != Some(false) {
+        if state.sessions.is_empty() {
             return;
         }
-        state.sessions.clear();
-        state.rt.urgent = true;
+        let changed = if running == Some(false) {
+            state.sessions.clear();
+            state.rt.urgent = true;
+            true
+        } else {
+            titles.is_some_and(|titles| state.sessions.confirm_open_windows(titles))
+        };
         drop(state);
-        self.core.changed();
+        if changed {
+            self.core.changed();
+        }
     }
 
     fn state_changed(&self) {
