@@ -9,7 +9,7 @@ Download from [Releases](https://github.com/wokealot/Studio-Presence/releases/la
 | `StudioPresence-X.Y.Z-windows-x64-setup.exe` | You want a normal install with a Start menu entry and uninstaller (recommended). |
 | `StudioPresence-X.Y.Z-windows-x64-portable.zip` | You'd rather not install. Unzip it anywhere and keep the two exes together. |
 | `StudioPresence-X.Y.Z-windows-arm64-portable.zip` | Windows on ARM. |
-| `StudioPresence.rbxm` | Installing the Studio plugin by hand (it's also inside the app and installer). |
+| `StudioPresence.rbxm` | Standalone plugin model for development. For automatic connection, install the bundled copy from the app. |
 | `SHA256SUMS.txt` | Checking the downloads weren't tampered with (`Get-FileHash file.exe`). |
 
 The installer runs **without administrator rights** and installs to `%LOCALAPPDATA%\Programs\StudioPresence`. Options:
@@ -26,18 +26,12 @@ Pick one:
 
 - **Installer**: already done if the box was ticked.
 - **In the app**: Setup (or About) → **Install plugin**.
-- **By hand**: drop `StudioPresence.rbxm` into `%LOCALAPPDATA%\Roblox\Plugins`.
 
 Restart Studio. Open the **Plugins** tab and click **Studio Presence** to show the panel.
 
 ## 3. Connect
 
-The plugin installed by Studio Presence connects automatically. If you installed the standalone plugin by hand, pair it once:
-
-1. In **Advanced → Manual pairing**, press **Show code**. A six-digit code appears for five minutes.
-2. Type it in the Studio panel and press **Pair**.
-
-Pairing happens once per PC. Each Studio window connects on its own after that.
+The bundled plugin connects automatically in each Studio window.
 
 ## 4. Choose what to share and enable it
 
@@ -57,11 +51,11 @@ In **Settings → General**, choose **Check now** and **Update and restart**. Tu
 
 | Symptom | Fix |
 |---|---|
-| Studio panel says **Offline** | Is the app running (tray icon)? Do both sides use the same port (General → Local port, and the Port box in Studio)? |
+| Studio panel says **Offline** | Is the app running (tray icon)? Do both sides use the same port (Advanced → Local port)? |
 | Studio asks to allow `127.0.0.1` | Allow it. That's the app on your own PC. (Only happens with the Creator Store copy; the bundled plugin doesn't ask.) |
-| **Not paired** after it worked before | Pairing was reset in the app. Press Show code and pair again. |
+| **Not paired** | In **About**, choose **Install plugin**, then restart Roblox Studio. |
 | Discord shows nothing | Discord desktop app must be running (not the browser). Settings → Activity Privacy → *Share my activity* must be on. Check the app isn't paused or in a hidden project rule. |
-| **Port already in use** | Another program has 47821. Pick another port in General → Local port → Restart, and enter it in Studio. |
+| **Port already in use** | Another program has 47821. Pick another port in **Advanced → Local port → Restart**, then install the bundled plugin again and restart Studio. |
 | Plugin button missing | Restart Studio after installing. Make sure the file is in `%LOCALAPPDATA%\Roblox\Plugins`. |
 | Something else | Advanced → **Copy diagnostic report** (contains no names or secrets) and [open an issue](https://github.com/wokealot/Studio-Presence/issues). |
 

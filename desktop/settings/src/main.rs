@@ -67,7 +67,6 @@ fn to_row(id: &str, item: &Item) -> Row {
         text: item.text.as_str().into(),
         tone: item.tone,
         primary: item.primary,
-        big: item.big,
     }
 }
 
@@ -445,10 +444,7 @@ fn main() -> Result<(), slint::PlatformError> {
     let handle = Rc::clone(&app);
     window.on_edited(move |id, value| handle.run(&id, Input::Text(value.to_string())));
     let handle = Rc::clone(&app);
-    window.on_clicked(move |id| match id.as_str() {
-        "pair" => handle.action(&json!({ "action": "pair" })),
-        id => handle.run(id, Input::Click),
-    });
+    window.on_clicked(move |id| handle.run(&id, Input::Click));
     let handle = Rc::clone(&app);
     window.on_confirmed(move |id| handle.run(&id, Input::Confirmed));
     let handle = Rc::clone(&app);
