@@ -28,7 +28,7 @@ Editing CombatService.luau
 
 1. Download the `setup.exe` from [Releases](https://github.com/wokealot/Studio-Presence/releases/latest) and run it. Leave **Roblox Studio plugin** ticked.
 2. Restart Roblox Studio. There's now a **Studio Presence** button in the **Plugins** tab.
-3. In the app press **Show code** and type the 6 digits into the Studio panel.
+3. Open Studio and the plugin connects to the tray app automatically.
 4. Press **Enable Rich Presence**.
 
 Don't want an installer? Get the `portable.zip`, unzip it anywhere and use **Install plugin** inside the app.
@@ -51,7 +51,7 @@ No telemetry. Details in [SECURITY.md](SECURITY.md).
 Needs Rust and [Rojo](https://rojo.space).
 
 ```powershell
-rojo build plugin/default.project.json -o plugin/build/StudioPresence.rbxm
+rojo build plugin/default.project.json -o plugin/build/StudioPresence.rbxmx
 cd desktop
 cargo build --release --workspace
 ```

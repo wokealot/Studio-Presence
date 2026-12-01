@@ -49,6 +49,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force plugin/build | Out-Null
           rojo build plugin/default.project.json -o plugin/build/StudioPresence.rbxm
+          rojo build plugin/default.project.json -o plugin/build/StudioPresence.rbxmx
       - name: Build the tray app and the settings window
         run: cargo build --release --workspace --target ${{ matrix.target }}
         working-directory: desktop

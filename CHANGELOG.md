@@ -2,6 +2,12 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 0.2.2
+
+- Faster script, place and cursor updates in Discord.
+- The bundled Studio plugin connects without a code.
+- Install updates from Settings, or opt in to updates at startup.
+
 ## 0.2.1
 
 - Presence updates right away when you switch scripts or activity (used to lag badly)

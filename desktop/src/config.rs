@@ -518,6 +518,7 @@ pub struct General {
     pub port: u16,
     pub notifications: bool,
     pub check_updates_on_start: bool,
+    pub auto_install_updates: bool,
 }
 
 impl Default for General {
@@ -530,6 +531,7 @@ impl Default for General {
             port: brand::DEFAULT_PORT,
             notifications: false,
             check_updates_on_start: false,
+            auto_install_updates: false,
         }
     }
 }

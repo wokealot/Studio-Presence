@@ -37,10 +37,11 @@ local function Start(Plugin : Plugin, OnStatus : (Status : Status) -> (), Rebuil
 	local Sleeper : thread? = nil
 
 	local Stored = Settings.Get(Plugin, "Token", nil)
-	local Token : string? = if type(Stored) == "string" then Stored else nil
+	local InstalledToken = if #Config.InstalledToken == 64 then Config.InstalledToken else nil
+	local Token : string? = if type(Stored) == "string" then Stored else InstalledToken
 	local Enabled : boolean = Settings.Get(Plugin, "Enabled", true)
 	local Policy = Privacy.FromWire(Settings.Get(Plugin, "Policy", nil))
-	local Port = Settings.GetPort(Plugin)
+	local Port = if InstalledToken and Token == InstalledToken then tonumber(Config.InstalledPort) or Config.DefaultPort else Settings.GetPort(Plugin)
 
 	local SessionId : string? = nil
 	local Heartbeat = Config.HeartbeatSeconds
@@ -149,6 +150,15 @@ local function Start(Plugin : Plugin, OnStatus : (Status : Status) -> (), Rebuil
 		end
 
 		if Result.Status == 401 then
+			if InstalledToken and Token ~= InstalledToken then
+				Token = InstalledToken
+				SessionId = nil
+				Port = tonumber(Config.InstalledPort) or Config.DefaultPort
+				Settings.Set(Plugin, "Token", nil)
+
+				return Result, 0
+			end
+
 			Forget("Pairing was reset in the desktop app. Pair again.")
 
 			return Result, math.huge
@@ -250,18 +260,19 @@ local function Start(Plugin : Plugin, OnStatus : (Status : Status) -> (), Rebuil
 		Dirty = false
 
 		local Payload : { [string]: any } = { session_id = SessionId, activity = ActivityWire }
-		if PlaceDirty then
+		local IncludePlace = PlaceDirty
+		PlaceDirty = false
+		if IncludePlace then
 			Payload.place = ProjectTracker.ToWire(ProjectTracker.GetPlace(), Policy.SendProject)
 		end
 
 		local Result, Wait = Send("/v1/session/activity", Payload)
 		if Wait then
 			Dirty = true
+			PlaceDirty = PlaceDirty or IncludePlace
 
 			return Wait
 		end
-
-		PlaceDirty = false
 		LastContact = os.clock()
 		ApplySync(Result.Body)
 		Emit("Connected", "")

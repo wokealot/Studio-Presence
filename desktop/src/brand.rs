@@ -56,5 +56,6 @@ pub const STARTUP_VALUE_NAME: &str = "StudioPresence";
 pub const DISCORD_DISPLAY_NAME: &str = "Roblox Studio";
 
 /// The Studio plugin built from `plugin/`, empty when it was not built before the app.
-pub const PLUGIN_FILE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/plugin.rbxm"));
-pub const PLUGIN_FILE_NAME: &str = "StudioPresence.rbxm";
+pub const PLUGIN_FILE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/plugin.rbxmx"));
+pub const PLUGIN_FILE_NAME: &str = "StudioPresence.rbxmx";
+pub const LEGACY_PLUGIN_FILE_NAME: &str = "StudioPresence.rbxm";

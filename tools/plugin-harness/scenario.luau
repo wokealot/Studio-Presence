@@ -66,8 +66,9 @@ for Line = 100, 148 do
 end
 Run(2)
 local Burst = HttpCount - Before
-Expect(Burst <= 7, `49 cursor moves over 2.5s became {Burst} requests (at most one per 0.5s)`)
+Expect(Burst >= 20 and Burst <= 49, `49 cursor moves over 2.5s became {Burst} requests`)
 
+RealSleep(20.1)
 Editor.TextDocumentDidChange:Fire(Doc, {})
 Run(2)
 Expect(string.find(Last().Activity, "Editing CombatService") ~= nil, `typing switches to editing: {Last().Activity}`)
@@ -87,10 +88,12 @@ Expect(string.find(Last().Activity, "CombatController") ~= nil, "a rename is pic
 Combat.Name = "CombatService"
 Run(2)
 
+RealSleep(20.1)
 print("MARK privacy-on")
 Manager.SetPrivacy(true)
 Run(2)
 Expect(Last().PrivacyMode == true, "privacy mode toggled from Studio is confirmed by the app")
+RealSleep(0.25)
 Doc.Cursor = { 150, 1 }
 Doc.SelectionChanged:Fire(150, 1, 150, 1)
 Run(2)

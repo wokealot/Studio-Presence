@@ -10,7 +10,9 @@ use studio_presence::app::{DiscordStatus, Published};
 
 #[test]
 fn studio_to_discord_flow_with_dedup_privacy_and_shutdown() {
-    let core = core_with(sharing_config(), "e2e");
+    let mut config = sharing_config();
+    config.presence.update_interval_secs = 5;
+    let core = core_with(config, "e2e");
     let discord = MockDiscord::running();
     let worker = spawn_worker(&core, &discord);
     let token = pair(&core);
@@ -64,6 +66,24 @@ fn studio_to_discord_flow_with_dedup_privacy_and_shutdown() {
     core.request_shutdown();
     worker.join().unwrap();
     assert_eq!(discord.last(), Some(None));
+}
+
+#[test]
+fn fastest_publishes_each_cursor_position_when_discord_has_capacity() {
+    let core = core_with(sharing_config(), "fast-cursor");
+    let discord = MockDiscord::running();
+    let worker = spawn_worker(&core, &discord);
+    let token = pair(&core);
+    let session = connect(&core, &token, "Anime RPG", 77);
+    assert!(discord.wait_for(|d| d.activities.len() == 1));
+
+    for (line, column, expected) in [(1, 1, "1:1 | Anime RPG"), (2, 1, "2:1 | Anime RPG"), (2, 3, "2:3 | Anime RPG")] {
+        call(&core, "POST", "/v1/session/activity", Some(&token), script_activity(&session, "CombatService", line, column, true));
+        assert!(wait_until(|| discord.last().flatten().is_some_and(|activity| activity["state"] == expected)));
+    }
+
+    core.request_shutdown();
+    worker.join().unwrap();
 }
 
 #[test]

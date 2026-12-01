@@ -249,6 +249,7 @@ impl Ui {
                     self.set_status("Diagnostic report copied.");
                 }
                 UiCommand::CheckUpdates => self.check_updates(),
+                UiCommand::InstallUpdate => uiapi::install_update_in_background(&self.core),
                 // SAFETY: plain call that ends the message loop.
                 UiCommand::Exit => unsafe { PostQuitMessage(0) },
             }
@@ -684,7 +685,7 @@ pub fn run() {
     if !initial.setup_complete || !(minimized_flag || initial.general.start_minimized) {
         ui.open_window((!initial.setup_complete).then_some("setup"));
     }
-    if initial.general.check_updates_on_start {
+    if initial.general.check_updates_on_start || initial.general.auto_install_updates {
         ui.check_updates();
     }
 

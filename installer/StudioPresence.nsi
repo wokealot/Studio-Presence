@@ -78,9 +78,16 @@ Section "${APP} (required)" SecApp
 SectionEnd
 
 Section "Roblox Studio plugin" SecPlugin
-  ; Studio loads every plugin file in this folder; restart Studio to pick it up.
-  CreateDirectory "$LOCALAPPDATA\Roblox\Plugins"
-  CopyFiles /SILENT "$INSTDIR\${APP}.rbxm" "$LOCALAPPDATA\Roblox\Plugins\${APP}.rbxm"
+  IfSilent 0 install_plugin
+  IfFileExists "$LOCALAPPDATA\Roblox\Plugins\${APP}.rbxm" install_plugin
+  IfFileExists "$LOCALAPPDATA\Roblox\Plugins\${APP}.rbxmx" install_plugin done_plugin
+install_plugin:
+  ExecWait '"$INSTDIR\${APP}.exe" --install-plugin' $0
+  ${If} $0 != 0
+    DetailPrint "Could not install the Roblox Studio plugin."
+    SetErrorLevel 1
+  ${EndIf}
+done_plugin:
 SectionEnd
 
 Section /o "Start with Windows" SecStartup
@@ -110,6 +117,7 @@ Section "un.${APP}" UnSecApp
   Delete "$SMPROGRAMS\Studio Presence.lnk"
   Delete "$DESKTOP\Studio Presence.lnk"
   Delete "$LOCALAPPDATA\Roblox\Plugins\${APP}.rbxm"
+  Delete "$LOCALAPPDATA\Roblox\Plugins\${APP}.rbxmx"
   DeleteRegValue HKCU "${RUN_KEY}" "${APP}"
   DeleteRegKey HKCU "${UNINSTALL_KEY}"
   DeleteRegKey HKCU "Software\${APP}"

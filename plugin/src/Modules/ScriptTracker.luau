@@ -164,7 +164,7 @@ local function Start(OnChanged : (Active : boolean) -> ()): Trove.Trove
 	end)
 	Cleaner:Add(task.spawn(function()
 		while true do
-			task.wait(0.5)
+			task.wait(0.1)
 
 			local Source = StudioService.ActiveScript
 			local Current = if Source and Source:IsA("LuaSourceContainer") then Source else nil
