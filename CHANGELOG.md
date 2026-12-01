@@ -4,18 +4,18 @@ All notable changes are listed here. The project follows [Semantic Versioning](h
 
 ## 0.1.1
 
-- The Discord connection card shows the official Discord logo on its brand colour (#5865F2).
-- The sidebar title fits the new "Studio Presence" name.
-- Release builds are published automatically when the version changes.
+- Discord card uses the real Discord logo now
+- Fixed the app name getting cut off in the sidebar
+- Releases get published automatically when the version changes
 
 ## 0.1.0
 
-First public release.
+First release.
 
-- Discord Rich Presence for Roblox Studio: editing vs viewing scripts with `line:column`, building, playtesting, running simulations, command bar, idle.
-- Template system with 16 placeholders, per-activity templates and six presets; unavailable fields vanish cleanly.
-- Privacy: privacy mode, pause for a while, per-field visibility, project aliases and rules, allow/block lists, unpublished-as-private, script exclusions. Enforced in the plugin and again in the app.
-- Secure local pairing (six-digit code → 256-bit token stored with DPAPI), strict loopback API.
-- Multiple Studio windows with automatic, foreground, most recent or manual selection.
-- Native Windows app (868 KB) with tray menu, status icons, dark/light themes, accents, DPI awareness and keyboard navigation; Studio plugin bundled and installable in one click.
-- Per-user installer (no admin) with optional plugin install and startup entry.
+- Shows what you're doing in Studio on Discord: the script you're in, `line:column`, project, time spent. Also building, playtesting and idle
+- Edit the presence text however you want, or pick one of the presets
+- Privacy mode, per-project rules and aliases, hide specific scripts
+- Pair the plugin with the app using a 6-digit code
+- Works with multiple Studio windows open
+- Small native Windows app that sits in the tray, plugin is bundled in
+- Installer doesn't need admin
