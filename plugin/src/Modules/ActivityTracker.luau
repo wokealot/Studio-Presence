@@ -1,28 +1,23 @@
 --!strict
 
---|| Services ||--
 local ChangeHistoryService = game:GetService("ChangeHistoryService")
 local Selection = game:GetService("Selection")
 
---|| Imports ||--
 local Config = require(script.Parent.Parent.Config)
 local Privacy = require(script.Parent.Privacy)
 local ScriptTracker = require(script.Parent.ScriptTracker)
 local Trove = require(script.Parent.Parent.Packages.Trove)
 
---|| Types ||--
 export type Report = {
 	Kind: string,
 	Label: string,
 	Wire: { [string]: any },
 }
 
---|| Variables ||--
 local ScriptClasses = table.freeze({ Script = true, LocalScript = true, ModuleScript = true })
 local BuildAt = -math.huge
 local Container : string? = nil
 
---|| Functions ||--
 local function GetContainer(Target : Instance): string?
 	local Current : Instance? = Target
 	while Current and Current.Parent ~= game do

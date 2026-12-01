@@ -2,6 +2,13 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 0.2.1
+
+- Presence updates right away when you switch scripts or activity (used to lag badly)
+- Line and column show while viewing a script too, not only while typing
+- Fixed the question mark image on Discord. Images load by themselves now, nothing to upload
+- Plugin panel is simpler: reconnect, help and the connect button only show up when they're needed
+
 ## 0.2.0
 
 - New settings window, rebuilt with Slint: darker navy look, Inter font, proper icons, animated toggles, real dropdowns

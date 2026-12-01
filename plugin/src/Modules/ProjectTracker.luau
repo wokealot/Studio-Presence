@@ -1,12 +1,9 @@
 --!strict
 
---|| Services ||--
 local MarketplaceService = game:GetService("MarketplaceService")
 
---|| Imports ||--
 local Trove = require(script.Parent.Parent.Packages.Trove)
 
---|| Types ||--
 export type Place = {
 	PlaceName: string,
 	ProjectName: string?,
@@ -14,11 +11,9 @@ export type Place = {
 	GameId: number,
 }
 
---|| Variables ||--
 local ProjectName : string? = nil
 local ResolvedFor = 0
 
---|| Functions ||--
 local function ResolveProjectName(OnChanged : () -> ())
 	local PlaceId = game.PlaceId
 	if PlaceId == 0 or PlaceId == ResolvedFor then

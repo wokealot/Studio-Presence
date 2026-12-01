@@ -1,6 +1,5 @@
 --!strict
 
---|| Imports ||--
 local Config = require(script.Parent.Parent.Config)
 local Connection = require(script.Parent.Connection)
 local Privacy = require(script.Parent.Privacy)
@@ -8,7 +7,6 @@ local ProjectTracker = require(script.Parent.ProjectTracker)
 local Settings = require(script.Parent.Settings)
 local Trove = require(script.Parent.Parent.Packages.Trove)
 
---|| Types ||--
 export type Status = {
 	Companion: string,
 	Message: string,
@@ -33,7 +31,6 @@ export type Manager = {
 	GetPolicy: () -> Privacy.Policy,
 }
 
---|| Functions ||--
 local function Start(Plugin : Plugin, OnStatus : (Status : Status) -> (), Rebuild : () -> ()): (Trove.Trove, Manager)
 	local Cleaner = Trove.new()
 	local Running = true

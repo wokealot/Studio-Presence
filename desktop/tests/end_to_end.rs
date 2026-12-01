@@ -32,29 +32,31 @@ fn studio_to_discord_flow_with_dedup_privacy_and_shutdown() {
     std::thread::sleep(Duration::from_millis(80));
     assert_eq!(discord.activities().len(), 1);
 
-    // A burst of cursor moves is coalesced: the spacing interval has not elapsed, so nothing is sent yet.
+    // Opening a script changes the first line, so it goes out at once. The cursor moves
+    // that follow are coalesced: the spacing interval has not elapsed.
     for line in 1..=30 {
         call(&core, "POST", "/v1/session/activity", Some(&token), script_activity(&session, "CombatService", line, 1, true));
     }
     std::thread::sleep(Duration::from_millis(80));
-    assert_eq!(discord.activities().len(), 1);
+    assert_eq!(discord.activities().len(), 2);
+    assert_eq!(discord.last().unwrap().unwrap()["details"], "Editing CombatService.luau");
 
     // Turning on privacy mode is pushed immediately and carries no names.
     core.update_config(|c| c.privacy.privacy_mode = true);
-    assert!(discord.wait_for(|d| d.activities.len() == 2));
+    assert!(discord.wait_for(|d| d.activities.len() == 3));
     let private = discord.last().unwrap().unwrap().to_string();
     assert!(!private.contains("Combat") && !private.contains("Anime"), "{private}");
     assert!(matches!(core.lock().rt.published, Published::Showing(_)));
 
     // Disabling clears the presence.
     core.update_config(|c| c.enabled = false);
-    assert!(discord.wait_for(|d| d.activities.len() == 3 && d.activities[2].is_none()));
+    assert!(discord.wait_for(|d| d.activities.len() == 4 && d.activities[3].is_none()));
 
     core.update_config(|c| {
         c.enabled = true;
         c.privacy.privacy_mode = false;
     });
-    assert!(discord.wait_for(|d| d.activities.len() == 4));
+    assert!(discord.wait_for(|d| d.activities.len() == 5));
     assert_eq!(discord.last().unwrap().unwrap()["details"], "Editing CombatService.luau");
     assert_eq!(discord.last().unwrap().unwrap()["state"], "30:1 | Anime RPG");
 

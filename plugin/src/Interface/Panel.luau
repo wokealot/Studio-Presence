@@ -1,11 +1,9 @@
 --!strict
 
---|| Imports ||--
 local Config = require(script.Parent.Parent.Config)
 local SessionManager = require(script.Parent.Parent.Modules.SessionManager)
 local Trove = require(script.Parent.Parent.Packages.Trove)
 
---|| Types ||--
 export type Actions = {
 	Pair: (Code : string, Port : number?) -> (),
 	SetEnabled: (Enabled : boolean) -> (),
@@ -14,7 +12,6 @@ export type Actions = {
 	Reconnect: () -> (),
 }
 
---|| Variables ||--
 local Good = Color3.fromRGB(34, 197, 94)
 local Warn = Color3.fromRGB(245, 158, 11)
 local Bad = Color3.fromRGB(239, 68, 68)
@@ -28,7 +25,6 @@ local CompanionText = table.freeze({
 	Disabled = "Off",
 })
 
---|| Functions ||--
 local function ThemeColor(Name : string): Color3
 	local Theme = (settings() :: any).Studio.Theme
 
@@ -118,7 +114,10 @@ local function Create(Plugin : Plugin, Actions : Actions): (Trove.Trove, (Status
 		;(Toggles :: any).Sharing.Visible = Connected
 		;(Toggles :: any).Privacy.Text = if Current.PrivacyMode == nil then "Privacy mode" else `Privacy mode: {if Current.PrivacyMode then "On" else "Off"}`
 		;(Toggles :: any).Privacy.Visible = Connected
-		;(Toggles :: any).Integration.Text = if Current.Enabled then "Disconnect from the desktop app" else "Connect to the desktop app"
+		;(Toggles :: any).Integration.Text = "Connect to the desktop app"
+		;(Toggles :: any).Integration.Visible = not Current.Enabled
+		;(Root :: any).Reconnect.Visible = Current.Companion == "Offline" or Current.Companion == "Incompatible"
+		;(Root :: any).Help.Visible = not Connected
 
 		Pairing.Visible = not Current.Paired or Current.Companion == "Unpaired"
 		if not PortBox:IsFocused() then

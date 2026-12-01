@@ -66,7 +66,7 @@ for Line = 100, 148 do
 end
 Run(2)
 local Burst = HttpCount - Before
-Expect(Burst <= 5, `49 cursor moves over 2.5s became {Burst} requests (at most one per 0.75s)`)
+Expect(Burst <= 7, `49 cursor moves over 2.5s became {Burst} requests (at most one per 0.5s)`)
 
 Editor.TextDocumentDidChange:Fire(Doc, {})
 Run(2)

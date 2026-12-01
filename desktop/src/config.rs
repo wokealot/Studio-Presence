@@ -359,7 +359,7 @@ impl Templates {
         match preset {
             Preset::VsCode | Preset::Custom => Self {
                 editing: t("Editing {script}", "{line}:{column} | {project}"),
-                viewing: t("Viewing {script}", "{project}"),
+                viewing: t("Viewing {script}", "{line}:{column} | {project}"),
                 building: t("Building in {container}", "{project}"),
                 playtesting: t("Playtesting {project}", ""),
                 command_bar: t("Using the command bar", "{project}"),
@@ -578,6 +578,10 @@ impl Config {
         self.schema = SCHEMA_VERSION;
         if !self.setup_complete {
             self.enabled = false;
+        }
+        // The VS Code preset used to leave the cursor out while only viewing a script.
+        if self.presence.preset == Preset::VsCode && self.templates.viewing.state == "{project}" {
+            self.templates.viewing = Templates::preset(Preset::VsCode).viewing;
         }
         self.presence.max_length = self.presence.max_length.clamp(16, 128);
         self.presence.update_interval_secs = self.presence.update_interval_secs.clamp(4, 60);

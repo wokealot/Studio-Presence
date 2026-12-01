@@ -1,14 +1,11 @@
 --!strict
 
---|| Services ||--
 local ScriptEditorService = game:GetService("ScriptEditorService")
 local StudioService = game:GetService("StudioService")
 
---|| Imports ||--
 local Config = require(script.Parent.Parent.Config)
 local Trove = require(script.Parent.Parent.Packages.Trove)
 
---|| Types ||--
 export type Snapshot = {
 	Name: string,
 	Class: string,
@@ -19,7 +16,6 @@ export type Snapshot = {
 	Editing: boolean,
 }
 
---|| Variables ||--
 local ActiveScript : LuaSourceContainer? = nil
 local ActiveDocument : ScriptDocument? = nil
 local Line : number? = nil
@@ -27,7 +23,6 @@ local Column : number? = nil
 local EditedAt = -math.huge
 local CommandBarAt = -math.huge
 
---|| Functions ||--
 local function FindDocument(Source : LuaSourceContainer): ScriptDocument?
 	local Ok, Document = pcall(ScriptEditorService.FindScriptDocument, ScriptEditorService, Source)
 	if not Ok or typeof(Document) ~= "Instance" then
@@ -167,6 +162,34 @@ local function Start(OnChanged : (Active : boolean) -> ()): Trove.Trove
 		EditedAt = os.clock()
 		OnChanged(true)
 	end)
+	Cleaner:Add(task.spawn(function()
+		while true do
+			task.wait(0.5)
+
+			local Source = StudioService.ActiveScript
+			local Current = if Source and Source:IsA("LuaSourceContainer") then Source else nil
+			if Current ~= ActiveScript then
+				Bind()
+
+				continue
+			end
+
+			local Document = ActiveDocument
+			if not Document then
+				if ActiveScript and FindDocument(ActiveScript) then
+					Bind()
+				end
+
+				continue
+			end
+
+			local OldLine, OldColumn = Line, Column
+			ReadCursor(Document)
+			if Line ~= OldLine or Column ~= OldColumn then
+				OnChanged(true)
+			end
+		end
+	end))
 	Bind()
 
 	return Cleaner

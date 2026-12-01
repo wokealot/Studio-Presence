@@ -1,12 +1,9 @@
 --!strict
 
---|| Imports ||--
 local Config = require(script.Parent.Parent.Config)
 
---|| Variables ||--
 local Prefix = `{Config.Name}.`
 
---|| Functions ||--
 local function Get(Plugin : Plugin, Key : string, Default : any): any
 	local Ok, Value = pcall(Plugin.GetSetting, Plugin, Prefix .. Key)
 	if not Ok or Value == nil then

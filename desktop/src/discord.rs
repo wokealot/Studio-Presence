@@ -248,6 +248,7 @@ pub fn run(core: Arc<Core>, mut connector: Box<dyn Connector>, application_id: &
     let mut publisher = Publisher::default();
     let mut backoff = BACKOFF_START;
     let mut next_attempt = Instant::now();
+    let mut shown_details: Option<String> = None;
 
     loop {
         let now = Instant::now();
@@ -291,6 +292,13 @@ pub fn run(core: Arc<Core>, mut connector: Box<dyn Connector>, application_id: &
             Desired::Clear(reason) => (None, String::new(), Some(reason.describe())),
         };
         let mut wake_at = resolved.deadline;
+        // A different first line (another script, another activity) goes out right away;
+        // only cursor movement within the same script is spaced out.
+        let details = match &resolved.desired {
+            Desired::Show(activity) => activity.details.clone(),
+            Desired::Clear(_) => None,
+        };
+        let urgent = urgent || (wanted.is_some() && details != shown_details);
 
         if client.is_none() && (reconnect || (wanted.is_some() && auto_connect)) {
             if now >= next_attempt {
@@ -338,6 +346,7 @@ pub fn run(core: Arc<Core>, mut connector: Box<dyn Connector>, application_id: &
                 Plan::Send => match connected.set_activity(pid, wanted.as_ref()) {
                     Ok(()) => {
                         publisher.record(key, now);
+                        shown_details = details;
                         let mut state = core.lock();
                         state.rt.urgent = false;
                         state.rt.last_update_unix = Some(unix_now());
@@ -351,6 +360,7 @@ pub fn run(core: Arc<Core>, mut connector: Box<dyn Connector>, application_id: &
                     Err(RpcError::Rejected { code, message }) => {
                         // Sending the same payload again would be refused again.
                         publisher.record(key, now);
+                        shown_details = details;
                         core.log.write(&format!("discord refused update, code {code}"));
                         core.lock().rt.last_error = Some(format!("Discord refused the update ({code}): {message}"));
                         core.notify_ui();

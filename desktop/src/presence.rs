@@ -85,7 +85,12 @@ impl Activity {
             ("small_text", &self.small_text),
         ] {
             if let Some(value) = value {
-                assets.insert(key.into(), json!(value));
+                // Image names are sent as links, so Discord fetches them itself.
+                if key.ends_with("_image") {
+                    assets.insert(key.into(), json!(format!("{}{value}.png", brand::ASSET_BASE_URL)));
+                } else {
+                    assets.insert(key.into(), json!(value));
+                }
             }
         }
         if !assets.is_empty() {

@@ -1,6 +1,5 @@
 --!strict
 
---|| Types ||--
 type Item = RBXScriptConnection | Instance | thread | { Destroy: (any) -> () } | () -> ()
 
 export type Trove = {
@@ -10,11 +9,9 @@ export type Trove = {
 	Destroy: (self: Trove) -> (),
 }
 
---|| Variables ||--
 local Trove = {}
 Trove.__index = Trove
 
---|| Functions ||--
 local function Release(Object : Item)
 	if typeof(Object) == "RBXScriptConnection" then
 		Object:Disconnect()

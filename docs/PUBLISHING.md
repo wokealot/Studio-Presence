@@ -10,6 +10,8 @@ To use your own (forks):
 2. Copy the **Application ID** into `DISCORD_APPLICATION_ID` in `brand.rs`.
 3. **Rich Presence → Art Assets**: upload images (512×512 or larger) with exactly these keys:
 
+Since v0.2.1 the images are not uploaded to Discord at all: the app sends links to `assets/discord/<name>.png` on the `main` branch of this repository and Discord fetches them. To change an image, replace the file there. The names are listed below.
+
 | Key | Used for |
 |---|---|
 | `studio` | Large image (default). `assets/discord/studio.png` is ready to upload. |

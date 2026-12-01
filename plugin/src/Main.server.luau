@@ -1,9 +1,7 @@
 --!strict
 
---|| Services ||--
 local RunService = game:GetService("RunService")
 
---|| Imports ||--
 local Root = script.Parent
 local Config = require(Root.Config)
 local Connection = require(Root.Modules.Connection)
@@ -15,11 +13,9 @@ local Panel = require(Root.Interface.Panel)
 local Privacy = require(Root.Modules.Privacy)
 local Trove = require(Root.Packages.Trove)
 
---|| Variables ||--
 local Plugin = plugin
 local Cleaner = Trove.new()
 
---|| Functions ||--
 local function StartEditor()
 	local Update : ((SessionManager.Status) -> ())? = nil
 	local Refresh : (() -> ())? = nil

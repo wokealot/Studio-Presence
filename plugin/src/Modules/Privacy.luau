@@ -1,6 +1,5 @@
 --!strict
 
---|| Types ||--
 export type Policy = {
 	SendProject: boolean,
 	SendScriptNames: boolean,
@@ -8,7 +7,6 @@ export type Policy = {
 	SendCursor: boolean,
 }
 
---|| Variables ||--
 local Closed : Policy = table.freeze({
 	SendProject = false,
 	SendScriptNames = false,
@@ -16,7 +14,6 @@ local Closed : Policy = table.freeze({
 	SendCursor = false,
 })
 
---|| Functions ||--
 local function FromWire(Wire : any): Policy
 	if type(Wire) ~= "table" then
 		return Closed

@@ -1,12 +1,9 @@
 --!strict
 
---|| Services ||--
 local HttpService = game:GetService("HttpService")
 
---|| Imports ||--
 local Config = require(script.Parent.Parent.Config)
 
---|| Types ||--
 export type Result = {
 	Reached: boolean,
 	Status: number,
@@ -14,7 +11,6 @@ export type Result = {
 	Message: string,
 }
 
---|| Functions ||--
 local function Decode(Text : string): { [string]: any }
 	local Ok, Value = pcall(HttpService.JSONDecode, HttpService, Text)
 	if not Ok or type(Value) ~= "table" then

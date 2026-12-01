@@ -22,6 +22,9 @@ pub const DISCORD_APPLICATION_ID: &str = match option_env!("STUDIOPRESENCE_DISCO
 /// Rich Presence art asset keys. Upload images under exactly these names in the
 /// Discord developer portal (Rich Presence > Art Assets). An empty key means
 /// "not uploaded"; the presence then falls back to `ASSET_APP` or to no image.
+/// Images are loaded by Discord from this folder of the repository, so nothing
+/// has to be uploaded to the Discord application.
+pub const ASSET_BASE_URL: &str = "https://raw.githubusercontent.com/wokealot/Studio-Presence/main/assets/discord/";
 pub const ASSET_APP: &str = "studio";
 pub const ASSET_LUAU: &str = "luau";
 pub const ASSET_SCRIPT: &str = "script";
