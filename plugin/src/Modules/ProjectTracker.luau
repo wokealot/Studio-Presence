@@ -16,15 +16,19 @@ local ResolvedFor = 0
 
 local function ResolveProjectName(OnChanged : () -> ())
 	local PlaceId = game.PlaceId
-	if PlaceId == 0 or PlaceId == ResolvedFor then
+	if PlaceId == ResolvedFor then
 		return
 	end
 
 	ResolvedFor = PlaceId
+	ProjectName = nil
+	if PlaceId == 0 then
+		return
+	end
 
 	task.spawn(function()
 		local Ok, Info = pcall(MarketplaceService.GetProductInfo, MarketplaceService, PlaceId)
-		if not Ok or type(Info) ~= "table" or type(Info.Name) ~= "string" then
+		if game.PlaceId ~= PlaceId or ResolvedFor ~= PlaceId or not Ok or type(Info) ~= "table" or type(Info.Name) ~= "string" then
 			return
 		end
 

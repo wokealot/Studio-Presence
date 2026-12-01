@@ -108,6 +108,7 @@ pub enum UiCommand {
     ImportSettings,
     CopyDiagnostics,
     CheckUpdates,
+    InstallUpdate,
     Exit,
 }
 

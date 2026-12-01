@@ -2,7 +2,7 @@
 
 ## What leaves your PC
 
-Only what Discord displays: two short lines of text, up to two image names with tooltips, a start time and up to two link buttons. Exactly which details go into those lines is up to you (Presence and Privacy pages). There is no telemetry, analytics or remote logging. The only internet request the app ever makes itself is the optional update check to `api.github.com`.
+Only what Discord displays: two short lines of text, up to two image names with tooltips, a start time and up to two link buttons. Exactly which details go into those lines is up to you (Presence and Privacy pages). There is no telemetry, analytics or remote logging. The updater contacts GitHub to check for releases and download updates when requested or enabled.
 
 **Never read or sent:** script source, selected text, clipboard, command bar contents, Roblox cookies or account data, Discord tokens, passwords, machine identifiers, file paths.
 
@@ -21,7 +21,7 @@ Project rules: `private: Commission*` shows only "Working on a private project",
 
 The Studio plugin talks to the app over HTTP on `127.0.0.1` (never `0.0.0.0`). Localhost isn't automatically safe, so:
 
-- **Pairing.** The app shows a random six-digit code (OS random generator, valid 5 minutes, single use, locks after 5 wrong tries). The plugin exchanges it for a random 256-bit token. No secret is shipped inside the public plugin.
+- **Pairing.** The app shows a random six-digit code (OS random generator, valid 5 minutes, single use, locks after 5 wrong tries). The plugin exchanges it for a random 256-bit token. No secret is shipped inside the public plugin. The app installs a private local copy of the bundled plugin with a per-install token to connect without a code. The installed plugin file contains that token and should stay on your machine.
 - **Authentication.** Every endpoint except `/v1/health` needs `Authorization: Bearer <token>`, compared in constant time.
 - **Browser protection.** Requests carrying an `Origin` header are refused, the `Host` header must be `127.0.0.1` or `localhost` (blocks DNS rebinding), only `application/json` bodies are accepted (blocks simple cross-site form posts), and no CORS headers are ever sent.
 - **Input limits.** 4 KB headers, 64 KB bodies, no chunked encoding, 4-second request deadline, 2-second socket timeouts, a rate limit of 60 requests with a refill of 20/s, strict JSON with unknown fields rejected, protocol version checks, and all text from the plugin is stripped of control characters and length-capped.

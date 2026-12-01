@@ -31,7 +31,7 @@ const PIPE_COUNT: u8 = 10;
 pub const RATE_WINDOW: Duration = Duration::from_secs(20);
 pub const RATE_WINDOW_UPDATES: usize = 5;
 pub const BACKOFF_START: Duration = Duration::from_secs(1);
-pub const BACKOFF_MAX: Duration = Duration::from_secs(60);
+pub const BACKOFF_MAX: Duration = Duration::from_secs(10);
 const LIVENESS_INTERVAL: Duration = Duration::from_secs(15);
 
 #[derive(Debug)]
@@ -261,7 +261,10 @@ pub fn run(core: Arc<Core>, mut connector: Box<dyn Connector>, application_id: &
                 resolved,
                 swept,
                 state.rt.shutdown,
-                Duration::from_secs(u64::from(state.config.presence.update_interval_secs)),
+                Duration::from_secs(match state.config.presence.update_interval_secs {
+                    4 => 0,
+                    seconds => u64::from(seconds),
+                }),
                 state.rt.urgent,
                 reconnect,
                 state.config.general.auto_connect_discord,

@@ -26,7 +26,7 @@ const MUTED: u8 = 4;
 pub fn state(core: &Core) -> Value {
     let startup = platform::startup_enabled();
     let discord_running = platform::discord_available();
-    let plugin_installed = platform::studio_plugins_dir().is_some_and(|dir| dir.join(brand::PLUGIN_FILE_NAME).exists());
+    let plugin_installed = platform::studio_plugins_dir().is_some_and(|dir| dir.join(brand::PLUGIN_FILE_NAME).exists() || dir.join(brand::LEGACY_PLUGIN_FILE_NAME).exists());
     let stats = platform::process_stats();
     let mut state = core.lock();
     let now = Instant::now();
@@ -159,6 +159,7 @@ pub fn state(core: &Core) -> Value {
         "last_update": rt.last_update_unix,
         "update": rt.update.describe(),
         "update_available": matches!(rt.update, UpdateStatus::Available(_)),
+        "update_install_supported": updates::can_install(),
         "notice": rt.notice,
         "memory": stats.map(|s| json!({ "private_mb": s.private_bytes as f64 / 1048576.0, "working_set_mb": s.working_set_bytes as f64 / 1048576.0 })),
     })
@@ -177,7 +178,7 @@ pub fn set_config(core: &Core, value: Value) -> Result<(), String> {
 fn check_updates(core: &Core) {
     {
         let mut state = core.lock();
-        if state.rt.update == UpdateStatus::Checking {
+        if matches!(state.rt.update, UpdateStatus::Checking | UpdateStatus::Installing(_)) {
             return;
         }
         state.rt.update = UpdateStatus::Checking;
@@ -186,8 +187,15 @@ fn check_updates(core: &Core) {
         Ok(body) => updates::status_from_release_json(&body),
         Err(error) => UpdateStatus::Failed(error.to_string()),
     };
-    core.lock().rt.update = status;
+    let automatic = {
+        let mut state = core.lock();
+        state.rt.update = status;
+        state.config.general.auto_install_updates
+    };
     core.notify_ui();
+    if automatic {
+        install_update(core);
+    }
 }
 
 /// Checks GitHub for a newer release on a short-lived thread.
@@ -196,19 +204,72 @@ pub fn check_updates_in_background(core: &Arc<Core>) {
     let _ = std::thread::Builder::new().name("update-check".into()).stack_size(128 * 1024).spawn(move || check_updates(&core));
 }
 
-pub fn install_plugin(core: &Core) {
+fn install_update(core: &Core) {
+    if !updates::can_install() {
+        return;
+    }
+    let version = {
+        let mut state = core.lock();
+        let UpdateStatus::Available(version) = &state.rt.update else { return };
+        let version = version.clone();
+        state.rt.update = UpdateStatus::Installing(version.clone());
+        version
+    };
+    core.notify_ui();
+    if updates::install(&version).is_err() {
+        core.lock().rt.update = UpdateStatus::InstallFailed(version);
+        core.notify_ui();
+    }
+}
+
+pub fn install_update_in_background(core: &Arc<Core>) {
+    let core = Arc::clone(core);
+    let _ = std::thread::Builder::new().name("update-install".into()).spawn(move || install_update(&core));
+}
+
+pub fn install_plugin(core: &Core) -> bool {
     if brand::PLUGIN_FILE.is_empty() {
-        return core.toast("This build does not include the Studio plugin.");
+        core.toast("This build does not include the Studio plugin.");
+        return false;
     }
     let Some(folder) = platform::studio_plugins_dir() else {
-        return core.toast("Could not find the Roblox Studio plugins folder.");
+        core.toast("Could not find the Roblox Studio plugins folder.");
+        return false;
     };
-    let written = std::fs::create_dir_all(&folder)
-        .and_then(|_| crate::config::write_atomic(&folder.join(brand::PLUGIN_FILE_NAME), brand::PLUGIN_FILE));
+    let written = (|| -> std::io::Result<()> {
+        use std::io::{Error, ErrorKind};
+
+        let template = std::str::from_utf8(brand::PLUGIN_FILE)
+            .map_err(|error| Error::new(ErrorKind::InvalidData, error))?;
+        if !template.contains("STUDIO_PRESENCE_INSTALL_TOKEN") || !template.contains("STUDIO_PRESENCE_INSTALL_PORT") {
+            return Err(Error::new(ErrorKind::InvalidData, "Invalid plugin template"));
+        }
+        let mut state = core.lock();
+        let token = match &state.token {
+            Some(token) => token.clone(),
+            None => {
+                let token = crate::security::random_hex(32)?;
+                crate::security::store_token(&core.paths, &token)?;
+                state.token = Some(token.clone());
+                token
+            }
+        };
+        let plugin = template
+            .replace("STUDIO_PRESENCE_INSTALL_TOKEN", &token)
+            .replace("STUDIO_PRESENCE_INSTALL_PORT", &state.config.general.port.to_string());
+        std::fs::create_dir_all(&folder)?;
+        crate::config::write_atomic(&folder.join(brand::PLUGIN_FILE_NAME), plugin.as_bytes())?;
+        match std::fs::remove_file(folder.join(brand::LEGACY_PLUGIN_FILE_NAME)) {
+            Ok(()) => Ok(()),
+            Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
+            Err(error) => Err(error),
+        }
+    })();
     core.toast(match written {
         Ok(()) => "Plugin installed. Restart Roblox Studio to load it.",
         Err(_) => "Could not write the plugin file.",
     });
+    written.is_ok()
 }
 
 /// Runs a named action from the settings window.
@@ -240,8 +301,9 @@ pub fn action(core: &Core, request: &Value) -> Result<(), String> {
             core.toast("Pairing reset.");
         }
         "check_updates" => queue(UiCommand::CheckUpdates),
+        "install_update" => queue(UiCommand::InstallUpdate),
         "exit" => queue(UiCommand::Exit),
-        "install_plugin" => install_plugin(core),
+        "install_plugin" => { install_plugin(core); }
         "startup" => {
             if platform::set_startup(flag("on")).is_err() {
                 core.toast("Windows did not allow the startup entry to be changed.");

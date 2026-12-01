@@ -25,9 +25,9 @@ fn main() {
 /// Bundles the Roblox Studio plugin (built by Rojo) so the app can install it.
 /// Without the file the build still succeeds and the install button explains why.
 fn embed_plugin() {
-    let source = std::path::Path::new("../plugin/build/StudioPresence.rbxm");
-    println!("cargo:rerun-if-changed=../plugin/build/StudioPresence.rbxm");
-    let out = std::path::PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR is set by cargo")).join("plugin.rbxm");
+    let source = std::path::Path::new("../plugin/build/StudioPresence.rbxmx");
+    println!("cargo:rerun-if-changed=../plugin/build/StudioPresence.rbxmx");
+    let out = std::path::PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR is set by cargo")).join("plugin.rbxmx");
     let bytes = std::fs::read(source).unwrap_or_default();
     std::fs::write(out, bytes).expect("OUT_DIR is writable");
 }

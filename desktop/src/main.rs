@@ -6,6 +6,14 @@ mod ui;
 
 #[cfg(windows)]
 fn main() {
+    if std::env::args().any(|arg| arg == "--install-plugin") {
+        use studio_presence::{app::Core, config::Paths, uiapi};
+        let core = Core::load(Paths::for_current_user());
+        if !uiapi::install_plugin(&core) {
+            std::process::exit(1);
+        }
+        return;
+    }
     ui::run();
 }
 

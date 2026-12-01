@@ -304,9 +304,9 @@ fn presence(c: &Config) -> Page {
         Act::Choice(Box::new(|c, i| c.presence.max_length = [32, 48, 64, 96, 128][i.min(4)])),
     );
     p.choice(
-        "Update at most every",
-        "Discord accepts five updates per twenty seconds; four seconds is the fastest safe setting.",
-        &["4 seconds", "5 seconds", "10 seconds", "15 seconds", "30 seconds", "60 seconds"],
+        "Update frequency",
+        "Fastest sends as soon as Discord allows. Other options add a minimum interval.",
+        &["Fastest", "5 seconds", "10 seconds", "15 seconds", "30 seconds", "60 seconds"],
         nearest(&[4, 5, 10, 15, 30, 60], c.presence.update_interval_secs).min(5),
         Act::Choice(Box::new(|c, i| c.presence.update_interval_secs = [4, 5, 10, 15, 30, 60][i.min(5)])),
     );
@@ -515,12 +515,24 @@ fn general(c: &Config, state: &Value) -> Page {
         p,
         c,
         "Check for updates when the app starts",
-        "Contacts GitHub once per start. Nothing is downloaded automatically.",
+        "Contacts GitHub once per start.",
         general.check_updates_on_start
     );
     p.button("Updates", "", "Check now", send("check_updates"));
     p.value("Status", text_of(state, &["update"]), if state["update_available"].as_bool().unwrap_or(false) { GOOD } else { 0 });
-    p.button("Release page", "Opens in your browser. Downloads list SHA-256 checksums.", "Open", open("releases"));
+    if state["update_install_supported"].as_bool().unwrap_or(false) {
+        tog!(
+            p,
+            c,
+            "Install updates automatically",
+            "Downloads updates at startup and restarts Studio Presence to apply them.",
+            general.auto_install_updates
+        );
+        if state["update_available"].as_bool().unwrap_or(false) {
+            p.button("Install update", "Downloads and verifies the update.", "Update and restart", send("install_update"));
+        }
+    }
+    p.button("Release page", "Opens in your browser.", "Open", open("releases"));
     p.section("Settings");
     p.button("Export settings", "Saves everything except the pairing secret.", "Export", send("export"));
     p.button("Import settings", "Importing never turns sharing on by itself.", "Import", send("import"));

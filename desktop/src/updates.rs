@@ -1,5 +1,4 @@
-//! Update checks. Nothing is ever downloaded or executed: the check reads the
-//! latest release tag and the interface offers to open the release page.
+//! GitHub release checks and verified Windows installer updates.
 
 use crate::brand;
 
@@ -10,6 +9,8 @@ pub enum UpdateStatus {
     Checking,
     UpToDate,
     Available(String),
+    Installing(String),
+    InstallFailed(String),
     Failed(String),
 }
 
@@ -20,6 +21,8 @@ impl UpdateStatus {
             UpdateStatus::Checking => "Checking\u{2026}".into(),
             UpdateStatus::UpToDate => format!("You have the latest version ({})", brand::APP_VERSION),
             UpdateStatus::Available(version) => format!("Version {version} is available"),
+            UpdateStatus::Installing(version) => format!("Installing {version}"),
+            UpdateStatus::InstallFailed(version) => format!("Could not install {version}. Check for updates to retry."),
             UpdateStatus::Failed(reason) => format!("Could not check: {reason}"),
         }
     }
@@ -55,6 +58,36 @@ pub fn status_from_release_json(body: &str) -> UpdateStatus {
 
 pub fn release_api_path() -> String {
     format!("/repos/{}/{}/releases/latest", brand::GITHUB_OWNER, brand::GITHUB_REPO)
+}
+
+pub fn can_install() -> bool {
+    cfg!(all(windows, any(target_arch = "x86_64", target_arch = "aarch64")))
+        && std::env::current_exe().is_ok_and(|exe| {
+            exe.file_name().is_some_and(|name| name.eq_ignore_ascii_case("StudioPresence.exe"))
+                && exe.with_file_name("StudioPresenceSettings.exe").is_file()
+        })
+}
+
+#[cfg(windows)]
+pub fn install(version: &str) -> std::io::Result<()> {
+    use std::os::windows::process::CommandExt;
+
+    let system_root = std::env::var_os("SystemRoot").ok_or_else(|| std::io::Error::other("Windows directory missing"))?;
+    let powershell = std::path::PathBuf::from(system_root).join(r"System32\WindowsPowerShell\v1.0\powershell.exe");
+    let status = std::process::Command::new(powershell)
+        .args(["-NoProfile", "-NonInteractive", "-Command", include_str!("install_update.ps1")])
+        .env("STUDIO_PRESENCE_UPDATE_EXE", std::env::current_exe()?)
+        .env("STUDIO_PRESENCE_UPDATE_VERSION", version)
+        .env("STUDIO_PRESENCE_UPDATE_ARCH", if cfg!(target_arch = "aarch64") { "arm64" } else { "x64" })
+        .env("STUDIO_PRESENCE_UPDATE_PID", std::process::id().to_string())
+        .creation_flags(0x0800_0000)
+        .status()?;
+    if status.success() { Ok(()) } else { Err(std::io::Error::other("installer update failed")) }
+}
+
+#[cfg(not(windows))]
+pub fn install(_version: &str) -> std::io::Result<()> {
+    Err(std::io::Error::other("installed Windows builds only"))
 }
 
 #[cfg(test)]
