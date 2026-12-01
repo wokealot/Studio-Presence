@@ -10,17 +10,77 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
-use crate::app::{Core, DiscordStatus, Published, UiCommand};
+use crate::app::{Core, DiscordStatus, Published, ServerStatus, State, UiCommand};
 use crate::brand;
 use crate::config::{unix_now, Config, Preset, Section};
 use crate::platform;
-use crate::presence::{Desired, Env};
+use crate::presence::{ClearReason, Desired, Env};
 use crate::updates::{self, UpdateStatus};
 
 const GOOD: u8 = 1;
 const WARN: u8 = 2;
 const BAD: u8 = 3;
 const MUTED: u8 = 4;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SharingStatus {
+    Off,
+    Paused,
+    WaitingForStudio,
+    ChooseStudioWindow,
+    Hidden(ClearReason),
+    WaitingForDiscord,
+    ConnectingToDiscord,
+    UpdatingDiscord,
+    Sharing,
+    Error,
+}
+
+impl SharingStatus {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Off => "Rich Presence is off",
+            Self::Paused => "Sharing is paused",
+            Self::WaitingForStudio => "Waiting for Roblox Studio",
+            Self::ChooseStudioWindow => "Choose a Studio window",
+            Self::Hidden(reason) => reason.describe(),
+            Self::WaitingForDiscord => "Waiting for Discord",
+            Self::ConnectingToDiscord => "Connecting to Discord",
+            Self::UpdatingDiscord => "Updating Discord",
+            Self::Sharing => "Sharing your Studio activity",
+            Self::Error => "Needs attention",
+        }
+    }
+
+    pub fn tone(self) -> u8 {
+        match self {
+            Self::Sharing => GOOD,
+            Self::Paused | Self::ChooseStudioWindow | Self::WaitingForDiscord => WARN,
+            Self::Error => BAD,
+            _ => MUTED,
+        }
+    }
+}
+
+pub fn sharing_status(state: &State, desired: &Desired) -> SharingStatus {
+    if matches!(state.rt.server, ServerStatus::Failed(_)) {
+        return SharingStatus::Error;
+    }
+    match desired {
+        Desired::Clear(ClearReason::Disabled) => SharingStatus::Off,
+        Desired::Clear(ClearReason::Paused) => SharingStatus::Paused,
+        Desired::Clear(ClearReason::NoSession) => SharingStatus::WaitingForStudio,
+        Desired::Clear(ClearReason::NoManualSession) => SharingStatus::ChooseStudioWindow,
+        Desired::Clear(reason) => SharingStatus::Hidden(*reason),
+        Desired::Show(_) => match state.rt.discord {
+            DiscordStatus::Connected if matches!(state.rt.published, Published::Showing(_)) => SharingStatus::Sharing,
+            DiscordStatus::Connected => SharingStatus::UpdatingDiscord,
+            DiscordStatus::Standby => SharingStatus::ConnectingToDiscord,
+            DiscordStatus::NotRunning => SharingStatus::WaitingForDiscord,
+            DiscordStatus::InvalidApplicationId | DiscordStatus::Error(_) => SharingStatus::Error,
+        },
+    }
+}
 
 /// Everything the settings window shows, in one document.
 pub fn state(core: &Core) -> Value {
@@ -35,7 +95,7 @@ fn state_with_windows(core: &Core, studio_windows: Vec<String>) -> Value {
     let stats = platform::process_stats();
     let mut state = core.lock();
     let now = Instant::now();
-    let env = Env { now, unix: unix_now(), foreground: state.rt.foreground.clone(), system_idle: None };
+    let env = Env { now, unix: unix_now(), foreground: state.rt.foreground.clone(), system_idle: platform::system_idle() };
     let resolved = state.resolve(&env).0;
     let paused = state.paused(now);
     let pairing = state.pairing.current(now).map(|(code, left)| json!({ "code": code, "seconds": left.as_secs() }));
@@ -71,9 +131,9 @@ fn state_with_windows(core: &Core, studio_windows: Vec<String>) -> Value {
         ("Rich Presence is enabled", "Your Roblox Studio activity is being shown on Discord.".to_owned(), true)
     } else if !paired {
         ("Waiting for Studio", "Install the bundled plugin from Setup or About, then restart Roblox Studio.".to_owned(), true)
-    } else if sessions_connected > 0 && rt.discord == DiscordStatus::NotRunning {
+    } else if sessions_connected > 0 && rt.discord == DiscordStatus::NotRunning && live {
         ("Waiting for Discord", "Start the Discord desktop app and your presence will appear.".to_owned(), true)
-    } else if rt.discord == DiscordStatus::InvalidApplicationId {
+    } else if rt.discord == DiscordStatus::InvalidApplicationId && live {
         ("Discord rejected this build", "The Discord application ID in this build is not valid.".to_owned(), false)
     } else {
         let detail = match &resolved.desired {
@@ -98,20 +158,12 @@ fn state_with_windows(core: &Core, studio_windows: Vec<String>) -> Value {
         ("Off", MUTED)
     } else if paused {
         ("Paused", WARN)
-    } else if showing || live {
+    } else if showing {
         ("Live", GOOD)
     } else {
         ("Waiting", MUTED)
     };
-    let status = if !config.enabled {
-        ("Off", MUTED)
-    } else if showing {
-        ("Connected", GOOD)
-    } else if sessions_connected == 0 {
-        ("Waiting for Studio", MUTED)
-    } else {
-        ("Waiting for Discord", WARN)
-    };
+    let status = sharing_status(&state, &resolved.desired);
     let selected = resolved.view.as_ref().map(|v| v.session_id.clone());
     let mut sessions: Vec<Value> = state
         .sessions
@@ -157,7 +209,7 @@ fn state_with_windows(core: &Core, studio_windows: Vec<String>) -> Value {
         "discord": { "text": discord.0, "tone": discord.1, "running": discord_running },
         "studio": { "text": studio.0, "tone": studio.1 },
         "pill": { "text": pill.0, "tone": pill.1 },
-        "status": { "text": status.0, "tone": status.1 },
+        "status": { "text": status.label(), "tone": status.tone() },
         "sessions": sessions,
         "paired": paired,
         "pairing": pairing,
@@ -396,6 +448,27 @@ pub fn action(core: &Core, request: &Value) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn connected_discord_does_not_hide_a_missing_manual_selection() {
+        let mut config = Config { enabled: true, setup_complete: true, ..Config::default() };
+        config.sessions.mode = crate::config::SessionMode::Manual;
+        let core = Core::new(crate::config::Paths::in_dir(&std::env::temp_dir()), config, Some("paired".into()));
+        let now = Instant::now();
+        {
+            let mut state = core.lock();
+            state.rt.discord = DiscordStatus::Connected;
+            state.sessions.connect("first".into(), Default::default(), "0.2.4".into(), Default::default(), now, unix_now());
+        }
+        let waiting = state_with_windows(&core, Vec::new());
+        assert_eq!(waiting["discord"]["text"], "Connected");
+        assert_eq!(waiting["status"]["text"], "Choose a Studio window");
+
+        core.lock().sessions.manual = Some("first".into());
+        let updating = state_with_windows(&core, Vec::new());
+        assert_eq!(updating["status"]["text"], "Updating Discord");
+        assert_eq!(updating["pill"]["text"], "Waiting");
+    }
 
     #[test]
     fn lists_open_windows_even_before_the_plugin_connects() {

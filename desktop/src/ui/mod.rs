@@ -14,12 +14,13 @@ use std::sync::Arc;
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use studio_presence::app::{Core, DiscordStatus, ServerStatus, State, UiCommand};
+use studio_presence::app::{Core, State, UiCommand};
 use studio_presence::brand;
 use studio_presence::config::{Config, SessionMode};
 use studio_presence::platform::{self, wide, DiscordConnector};
-use studio_presence::presence::Foreground;
+use studio_presence::presence::{self, Env, Foreground};
 use studio_presence::server::{self, ServerHandle};
+use studio_presence::uiapi::SharingStatus;
 use studio_presence::updates::UpdateStatus;
 use studio_presence::{config, discord, security, uiapi};
 use windows_sys::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS, HWND, LPARAM, LRESULT, POINT, WPARAM};
@@ -62,21 +63,12 @@ mod command {
     pub const SESSION_FIRST: usize = 100;
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum TrayState {
-    Connected,
-    WaitingForStudio,
-    WaitingForDiscord,
-    Paused,
-    Error,
-}
-
 pub struct Ui {
     pub core: Arc<Core>,
     pub owner: Cell<HWND>,
     /// The settings window process, while one we started is running.
     settings: RefCell<Option<Child>>,
-    tray_state: Cell<Option<TrayState>>,
+    tray_state: Cell<Option<SharingStatus>>,
     tray_icon: Cell<HICON>,
     server: RefCell<Option<ServerHandle>>,
     worker: RefCell<Option<JoinHandle<()>>>,
@@ -304,31 +296,13 @@ impl Ui {
         data
     }
 
-    fn describe_tray(&self) -> (TrayState, String) {
+    fn describe_tray(&self) -> (SharingStatus, String) {
         let state = self.state();
         let now = Instant::now();
-        let tray = if matches!(state.rt.server, ServerStatus::Failed(_))
-            || matches!(state.rt.discord, DiscordStatus::InvalidApplicationId | DiscordStatus::Error(_))
-        {
-            TrayState::Error
-        } else if !state.config.enabled || state.paused(now) {
-            TrayState::Paused
-        } else if state.sessions.is_empty() {
-            TrayState::WaitingForStudio
-        } else if state.rt.discord != DiscordStatus::Connected {
-            TrayState::WaitingForDiscord
-        } else {
-            TrayState::Connected
-        };
-        let detail = match tray {
-            TrayState::Error => "Needs attention",
-            TrayState::Paused if !state.config.enabled => "Rich Presence is off",
-            TrayState::Paused => "Sharing is paused",
-            TrayState::WaitingForStudio => "Waiting for Roblox Studio",
-            TrayState::WaitingForDiscord => "Waiting for Discord",
-            TrayState::Connected => "Sharing your Studio activity",
-        };
-        (tray, format!("{} \u{2013} {}", brand::APP_NAME, detail))
+        let env = Env { now, unix: config::unix_now(), foreground: state.rt.foreground.clone(), system_idle: platform::system_idle() };
+        let resolved = presence::resolve(&state.config, &state.sessions, &state.switches(now), &env);
+        let status = uiapi::sharing_status(&state, &resolved.desired);
+        (status, format!("{} \u{2013} {}", brand::APP_NAME, status.label()))
     }
 
     /// Adds or refreshes the tray icon. `force` re-adds it after Explorer restarts.
@@ -340,11 +314,14 @@ impl Ui {
         let previous = self.tray_state.replace(Some(tray));
         let accent = self.config().appearance.accent.rgb();
         let dot = match tray {
-            TrayState::Connected => 0x3FB950,
-            TrayState::WaitingForStudio => 0x8B949E,
-            TrayState::WaitingForDiscord => 0xD29922,
-            TrayState::Paused => 0x58A6FF,
-            TrayState::Error => 0xF85149,
+            SharingStatus::Sharing => 0x3FB950,
+            SharingStatus::WaitingForStudio | SharingStatus::Hidden(_) => 0x8B949E,
+            SharingStatus::ChooseStudioWindow
+            | SharingStatus::WaitingForDiscord
+            | SharingStatus::ConnectingToDiscord
+            | SharingStatus::UpdatingDiscord => 0xD29922,
+            SharingStatus::Off | SharingStatus::Paused => 0x58A6FF,
+            SharingStatus::Error => 0xF85149,
         };
         // SAFETY: plain metric query.
         let size = unsafe { GetSystemMetrics(SM_CXSMICON) }.max(16);
@@ -357,8 +334,8 @@ impl Ui {
         let length = tip.len().min(data.szTip.len() - 1);
         data.szTip[..length].copy_from_slice(&tip[..length]);
         let notify = previous.is_some()
-            && tray == TrayState::Connected
-            && previous != Some(TrayState::Connected)
+            && tray == SharingStatus::Sharing
+            && previous != Some(SharingStatus::Sharing)
             && self.config().general.notifications;
         if notify {
             data.uFlags |= NIF_INFO;
