@@ -67,7 +67,10 @@ jobs:
             Copy-Item plugin/build/StudioPresence.rbxm dist/StudioPresence.rbxm
             $nsis = @("${env:ProgramFiles(x86)}\NSIS\makensis.exe", "$env:ProgramFiles\NSIS\makensis.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
             if (-not $nsis) { $nsis = (Get-Command makensis).Source }
-            & $nsis /V2 "/DVERSION=$version" "/DEXE=..\$exe" "/DPLUGIN=..\plugin\build\StudioPresence.rbxm" "/DOUT=..\dist\StudioPresence-$version-windows-x64-setup.exe" installer/StudioPresence.nsi
+            $exePath = (Resolve-Path $exe).Path
+            $pluginPath = (Resolve-Path plugin/build/StudioPresence.rbxm).Path
+            $outPath = Join-Path (Resolve-Path dist).Path "StudioPresence-$version-windows-x64-setup.exe"
+            & $nsis /V2 "/DVERSION=$version" "/DEXE=$exePath" "/DPLUGIN=$pluginPath" "/DOUT=$outPath" installer/StudioPresence.nsi
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }
       - uses: actions/upload-artifact@v4
