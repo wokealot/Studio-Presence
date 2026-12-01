@@ -3,7 +3,7 @@
 return table.freeze({
 	Name = "StudioPresence",
 	DisplayName = "Studio Presence",
-	Version = "0.1.1",
+	Version = "0.1.2",
 	Protocol = 1,
 	Host = "127.0.0.1",
 	DefaultPort = 47821,

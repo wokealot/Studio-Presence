@@ -35,16 +35,20 @@ local function StartEditor()
 	end)
 	Cleaner:Add(Sessions)
 
-	local Interface, UpdatePanel = Panel.Create(Plugin, {
+	local Ok, Interface, UpdatePanel = pcall(Panel.Create, Plugin, {
 		Pair = Manager.Pair,
 		SetEnabled = Manager.SetEnabled,
 		SetSharing = Manager.SetSharing,
 		SetPrivacy = Manager.SetPrivacy,
 		Reconnect = Manager.Reconnect,
 	})
-	Cleaner:Add(Interface)
-	Update = UpdatePanel
-	Manager.Refresh()
+	if Ok then
+		Cleaner:Add(Interface)
+		Update = UpdatePanel
+		Manager.Refresh()
+	else
+		warn(`[{Config.DisplayName}] The panel could not be created: {Interface}`)
+	end
 
 	local Activity, Notify = ActivityTracker.Start(Manager.GetPolicy, function(Report : ActivityTracker.Report)
 		Manager.Submit(Report.Label, Report.Wire)

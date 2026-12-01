@@ -41,7 +41,7 @@ Roblox Studio plugin (Luau)  --HTTP 127.0.0.1-->  Desktop app (Rust)  --named pi
 | `Modules/ProjectTracker` | Place name, place ID, published name. |
 | `Modules/SessionManager` | One worker thread: pair, connect, send latest activity (coalesced), heartbeat, backoff. Never more than one request in flight. |
 | `Modules/Privacy` | Policy from the app; plugin-side filtering. |
-| `Interface/Panel` | Dock widget from a prefab (`Panel.model.json`), coloured from the Studio theme. |
+| `Interface/Panel` | Dock widget from a prefab (`Layout.model.json`), coloured from the Studio theme. |
 
 Nothing is inserted into your place: the plugin only reads.
 

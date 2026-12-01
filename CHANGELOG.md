@@ -2,6 +2,11 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 0.1.2
+
+- Fixed the Studio plugin panel not opening ("Status is not a valid member of ModuleScript")
+- If the panel ever fails to load, presence tracking keeps working anyway
+
 ## 0.1.1
 
 - Discord card uses the real Discord logo now

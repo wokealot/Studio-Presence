@@ -84,7 +84,7 @@ local function Create(Plugin : Plugin, Actions : Actions): (Trove.Trove, (Status
 	Widget.Title = Config.DisplayName
 	Widget.Name = Config.Name
 
-	local Root = script.Parent.Panel:Clone() :: ScrollingFrame
+	local Root = script.Parent.Layout:Clone() :: ScrollingFrame
 	Root.Name = "Root"
 	Root.Parent = Widget
 

@@ -46,6 +46,9 @@ jobs:
       - name: Lint
         run: selene src
         working-directory: plugin
+      - name: No two instances share a name in one folder
+        run: rojo sourcemap --include-non-scripts default.project.json | python3 ../scripts/check_unique_names.py
+        working-directory: plugin
       - name: Build
         run: |
           mkdir -p build

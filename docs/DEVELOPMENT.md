@@ -4,7 +4,7 @@
 
 ```
 desktop/   Rust app (library core + Windows UI binary), tests/, examples/
-plugin/    Luau plugin (Rojo project), Interface/Panel.model.json prefab
+plugin/    Luau plugin (Rojo project), Interface/Layout.model.json prefab
 installer/ NSIS script for the per-user installer
 tools/plugin-harness/  runs the plugin's Luau with mocked Studio APIs
 scripts/   test-plugin.sh, mock_studio.py, mock_discord.py, benchmark.ps1, cross-build.sh
