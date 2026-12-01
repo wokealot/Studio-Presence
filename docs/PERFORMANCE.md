@@ -1,6 +1,6 @@
 # Performance
 
-Measured on 2026-12-01 for v0.1.0. Numbers are only reported for what was actually measured, with how.
+Measured on 2026-12-01 for v0.1.0 (sizes updated for v0.1.1). Numbers are only reported for what was actually measured, with how.
 
 ## Environment and honesty notes
 
@@ -8,7 +8,16 @@ Measured on 2026-12-01 for v0.1.0. Numbers are only reported for what was actual
 - **Under Wine, Windows memory counters are not meaningful**: Wine reports 0 for private bytes, and its working set includes Wine's own libraries (~30 MB). So Windows memory figures below come from the same Rust core running natively (headless) on Linux, where memory accounting is real. The interface's extra cost on real Windows has to be measured on Windows: see *Measuring on your PC*.
 - CPU under Wine was read from Linux `/proc` for the Wine process, which includes Wine's own overhead, so real Windows should be equal or lower.
 
-## Executable size (Windows x64, all with `lto = true`, `codegen-units = 1`, `strip = true`, `panic = "abort"`)
+## Download sizes (official GitHub release, MSVC)
+
+| File | Size |
+|---|---|
+| x64 portable exe (includes the Studio plugin) | ~785 KB |
+| ARM64 portable exe | ~745 KB |
+| x64 installer | ~585 KB |
+| Studio plugin (`.rbxm`) | 20 KB |
+
+## Executable size by optimization level (MinGW cross-build, x64, all with `lto = true`, `codegen-units = 1`, `strip = true`, `panic = "abort"`)
 
 | `opt-level` | Size |
 |---|---|
@@ -19,7 +28,7 @@ Measured on 2026-12-01 for v0.1.0. Numbers are only reported for what was actual
 
 The app is idle almost all the time and does tiny amounts of work when it isn't (one JSON request per ~second at most), so speed differences between levels are not measurable in practice: request handling is ~0.3 ms end to end at `"z"`. Size wins, so the release profile uses `"z"`. The alternatives remain as `release-s`, `release-o2` and `release-o3` profiles for anyone who wants to compare.
 
-Installer: 680 KB.
+Installer (MinGW build): 680 KB; the official MSVC installer is ~585 KB.
 
 ## Background service (core, native)
 

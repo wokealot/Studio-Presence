@@ -123,7 +123,7 @@ impl Fonts {
             title: font(scale(34), 600, "Segoe UI"),
             hero: font(scale(24), 600, "Segoe UI"),
             lead: font(scale(16), 400, "Segoe UI"),
-            brand: font(scale(20), 600, "Segoe UI"),
+            brand: font(scale(18), 600, "Segoe UI"),
             nav: font(scale(16), 400, "Segoe UI"),
             nav_bold: font(scale(16), 600, "Segoe UI"),
             banner: font(scale(19), 600, "Segoe UI"),
@@ -210,11 +210,19 @@ fn icon_from_pixels(size: i32, pixels: &[u32]) -> HICON {
     }
 }
 
-/// Loads the icon embedded in the executable (`assets/app.ico`) at the given size.
-/// Returns null when the build has no embedded icon. The caller destroys the icon.
+/// Icon resources embedded by the build script.
+pub const APP_ICON: u16 = 1;
+pub const DISCORD_ICON: u16 = 2;
+
+/// Loads an embedded icon resource at the given size. Null when the build has none.
+/// The caller destroys the icon.
+fn resource_icon(id: u16, size: i32) -> HICON {
+    // SAFETY: an icon resource of our own module, addressed by its integer ID; null is handled by callers.
+    unsafe { LoadImageW(GetModuleHandleW(null()), id as usize as _, IMAGE_ICON, size, size, 0) as HICON }
+}
+
 pub fn app_icon(size: i32) -> HICON {
-    // SAFETY: resource 1 of our own module; a null result is handled by callers.
-    unsafe { LoadImageW(GetModuleHandleW(null()), 1 as _, IMAGE_ICON, size, size, 0) as HICON }
+    resource_icon(APP_ICON, size)
 }
 
 // Scaled application icons by pixel size, kept only while the settings window is open.
@@ -223,27 +231,38 @@ pub fn app_icon(size: i32) -> HICON {
 mod icon_cache {
     use super::HICON;
     thread_local! {
-        pub static ICONS: std::cell::RefCell<Vec<(i32, HICON)>> = const { std::cell::RefCell::new(Vec::new()) };
+        pub static ICONS: std::cell::RefCell<Vec<(u16, i32, HICON)>> = const { std::cell::RefCell::new(Vec::new()) };
     }
 }
 use icon_cache::ICONS;
 
-fn cached_app_icon(size: i32) -> HICON {
+fn cached_icon(id: u16, size: i32) -> HICON {
     ICONS.with(|icons| {
         let mut icons = icons.borrow_mut();
-        if let Some((_, icon)) = icons.iter().find(|(s, _)| *s == size) {
+        if let Some((_, _, icon)) = icons.iter().find(|(i, s, _)| *i == id && *s == size) {
             return *icon;
         }
-        let icon = app_icon(size);
-        icons.push((size, icon));
+        let icon = resource_icon(id, size);
+        icons.push((id, size, icon));
         icon
     })
+}
+
+/// Draws an embedded icon resource. Returns false when the build doesn't contain it.
+pub fn draw_resource_icon(surface: &mut Surface, id: u16, x: i32, y: i32, size: i32) -> bool {
+    let icon = cached_icon(id, size);
+    if icon.is_null() {
+        return false;
+    }
+    // SAFETY: `icon` is a valid cached icon handle.
+    unsafe { DrawIconEx(surface.dc(), x, y, icon, size, size, 0, null_mut(), DI_NORMAL) };
+    true
 }
 
 /// Destroys the cached icons. Called when the settings window closes.
 pub fn release_icons() {
     ICONS.with(|icons| {
-        for (_, icon) in icons.borrow_mut().drain(..) {
+        for (_, _, icon) in icons.borrow_mut().drain(..) {
             if !icon.is_null() {
                 // SAFETY: each icon came from LoadImageW and is destroyed once.
                 unsafe { DestroyIcon(icon) };
@@ -254,13 +273,9 @@ pub fn release_icons() {
 
 /// Draws the application icon, falling back to the built-in mark when none is embedded.
 pub fn draw_app_icon(surface: &mut Surface, x: i32, y: i32, size: i32, accent: u32) {
-    let icon = cached_app_icon(size);
-    if icon.is_null() {
+    if !draw_resource_icon(surface, APP_ICON, x, y, size) {
         studio_presence::canvas::draw_mark(&mut surface.canvas(), x, y, size, accent, None);
-        return;
     }
-    // SAFETY: `icon` is a valid cached icon handle.
-    unsafe { DrawIconEx(surface.dc(), x, y, icon, size, size, 0, null_mut(), DI_NORMAL) };
 }
 
 /// Reads the application icon back as straight-alpha pixels by drawing it on

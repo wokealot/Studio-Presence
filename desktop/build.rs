@@ -3,6 +3,7 @@
 fn main() {
     embed_plugin();
     println!("cargo:rerun-if-changed=assets/app.ico");
+    println!("cargo:rerun-if-changed=assets/discord.ico");
     println!("cargo:rerun-if-changed=assets/app.manifest");
     println!("cargo:rerun-if-env-changed=STUDIOPRESENCE_DISCORD_APP_ID");
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
@@ -10,6 +11,7 @@ fn main() {
     }
     let mut resource = winresource::WindowsResource::new();
     resource.set_icon("assets/app.ico");
+    resource.set_icon_with_id("assets/discord.ico", "2");
     resource.set_manifest_file("assets/app.manifest");
     resource.set("ProductName", "Studio Presence");
     resource.set("FileDescription", "Studio Presence");

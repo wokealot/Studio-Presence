@@ -9,7 +9,7 @@ Download from [Releases](https://github.com/wokealot/Studio-Presence/releases/la
 | `StudioPresence-X.Y.Z-windows-x64-setup.exe` | You want a normal install with a Start menu entry and uninstaller (recommended). |
 | `StudioPresence-X.Y.Z-windows-x64-portable.exe` | You'd rather keep a single exe anywhere. |
 | `StudioPresence-X.Y.Z-windows-arm64-portable.exe` | Windows on ARM. |
-| `StudioPresence.rbxm` | Installing the Studio plugin by hand. |
+| `StudioPresence.rbxm` | Installing the Studio plugin by hand (it's also inside the app and installer). |
 | `SHA256SUMS.txt` | Checking the downloads weren't tampered with (`Get-FileHash file.exe`). |
 
 The installer runs **without administrator rights** and installs to `%LOCALAPPDATA%\Programs\StudioPresence`. Options:

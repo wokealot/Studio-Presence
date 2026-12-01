@@ -2,6 +2,12 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 0.1.1
+
+- The Discord connection card shows the official Discord logo on its brand colour (#5865F2).
+- The sidebar title fits the new "Studio Presence" name.
+- Release builds are published automatically when the version changes.
+
 ## 0.1.0
 
 First public release.

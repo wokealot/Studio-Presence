@@ -629,6 +629,8 @@ fn hero_text(ui: &Ui) -> (String, String, bool) {
 enum Deferred {
     Text(HFONT, u32, (i32, i32, i32, i32), String, u32),
     AppIcon(i32, i32, i32),
+    /// The Discord logo on its tile: x, y, size.
+    DiscordLogo(i32, i32, i32),
     /// Small round overlay: centre x, centre y, radius, ring colour.
     Badge(i32, i32, i32, u32),
 }
@@ -692,8 +694,8 @@ impl Painter<'_> {
             match index {
                 0 => {
                     canvas.round_rect(tile_x, tile_y, tile, tile, self.s(12), 0x5865F2);
-                    let glyph = self.s(32);
-                    draw_icon(canvas, Icon::Chat, tile_x + (tile - glyph) / 2, tile_y + (tile - glyph) / 2 + self.s(1), glyph, 0xFFFFFF);
+                    let glyph = self.s(34);
+                    self.deferred.push(Deferred::DiscordLogo(tile_x + (tile - glyph) / 2, tile_y + (tile - glyph) / 2, glyph));
                 }
                 1 => self.deferred.push(Deferred::AppIcon(tile_x, tile_y, tile)),
                 _ => {
@@ -906,6 +908,11 @@ fn paint_panel(ui: &Ui, panel: HWND) {
     for item in std::mem::take(&mut painter.deferred) {
         match item {
             Deferred::AppIcon(x, y, size) => gfx::draw_app_icon(surface, x, y, size, palette.accent),
+            Deferred::DiscordLogo(x, y, size) => {
+                if !gfx::draw_resource_icon(surface, gfx::DISCORD_ICON, x, y, size) {
+                    draw_icon(&mut surface.canvas(), Icon::Chat, x, y, size, 0xFFFFFF);
+                }
+            }
             Deferred::Badge(cx, cy, radius, ring) => {
                 let mut canvas = surface.canvas();
                 canvas.circle(cx as f32, cy as f32, (radius + ui.scale(3)) as f32, ring);
