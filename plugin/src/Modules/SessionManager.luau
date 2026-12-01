@@ -53,6 +53,7 @@ local function Start(Plugin : Plugin, OnStatus : (Status : Status) -> (), Rebuil
 	local ActivityWire : { [string]: any } = { kind = "studio" }
 	local ActivityLabel = "Working in Studio"
 	local Dirty = true
+	local RetryActivityAt = -math.huge
 	local PlaceDirty = true
 	local PendingPair : string? = nil
 	local PendingSettings : { [string]: any }? = nil
@@ -273,6 +274,15 @@ local function Start(Plugin : Plugin, OnStatus : (Status : Status) -> (), Rebuil
 
 			return Wait
 		end
+		if Result.Status == 429 then
+			Dirty = true
+			PlaceDirty = PlaceDirty or IncludePlace
+			RetryActivityAt = os.clock() + 0.25
+
+			return 0.25
+		end
+
+		RetryActivityAt = -math.huge
 		LastContact = os.clock()
 		ApplySync(Result.Body)
 		Emit("Connected", "")
@@ -334,6 +344,11 @@ local function Start(Plugin : Plugin, OnStatus : (Status : Status) -> (), Rebuil
 		end
 
 		if Dirty then
+			local Delay = RetryActivityAt - os.clock()
+			if Delay > 0 then
+				return Delay
+			end
+
 			return PushActivity()
 		end
 
@@ -348,7 +363,7 @@ local function Start(Plugin : Plugin, OnStatus : (Status : Status) -> (), Rebuil
 	Cleaner:Add(task.spawn(function()
 		while Running do
 			local Wait = Step()
-			local Busy = PendingPair ~= nil or (SessionId ~= nil and (Dirty or PendingSettings ~= nil))
+			local Busy = PendingPair ~= nil or (SessionId ~= nil and (PendingSettings ~= nil or (Dirty and os.clock() >= RetryActivityAt)))
 			if Wait > 0 and Running and not Busy then
 				Sleep(Wait)
 			end

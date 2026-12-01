@@ -23,7 +23,7 @@ fn studio_to_discord_flow_with_dedup_privacy_and_shutdown() {
 
     let session = connect(&core, &token, "Anime RPG", 77);
     assert!(discord.wait_for(|d| d.activities.len() == 1));
-    assert_eq!(discord.last().unwrap().unwrap()["details"], "Working in Studio");
+    assert_eq!(discord.last().unwrap().unwrap()["details"], "Not in a script");
     assert_eq!(core.lock().rt.discord, DiscordStatus::Connected);
 
     // Heartbeats and identical reports cause no further updates.
@@ -41,7 +41,7 @@ fn studio_to_discord_flow_with_dedup_privacy_and_shutdown() {
     }
     std::thread::sleep(Duration::from_millis(80));
     assert_eq!(discord.activities().len(), 2);
-    assert_eq!(discord.last().unwrap().unwrap()["details"], "Editing CombatService.luau");
+    assert_eq!(discord.last().unwrap().unwrap()["details"], "In Anime RPG");
 
     // Turning on privacy mode is pushed immediately and carries no names.
     core.update_config(|c| c.privacy.privacy_mode = true);
@@ -59,8 +59,8 @@ fn studio_to_discord_flow_with_dedup_privacy_and_shutdown() {
         c.privacy.privacy_mode = false;
     });
     assert!(discord.wait_for(|d| d.activities.len() == 5));
-    assert_eq!(discord.last().unwrap().unwrap()["details"], "Editing CombatService.luau");
-    assert_eq!(discord.last().unwrap().unwrap()["state"], "30:1 | Anime RPG");
+    assert_eq!(discord.last().unwrap().unwrap()["details"], "In Anime RPG");
+    assert_eq!(discord.last().unwrap().unwrap()["state"], "Working on CombatService.luau:30:1");
 
     // A normal exit clears the presence and stops the worker.
     core.request_shutdown();
@@ -77,10 +77,17 @@ fn fastest_publishes_each_cursor_position_when_discord_has_capacity() {
     let session = connect(&core, &token, "Anime RPG", 77);
     assert!(discord.wait_for(|d| d.activities.len() == 1));
 
-    for (line, column, expected) in [(1, 1, "1:1 | Anime RPG"), (2, 1, "2:1 | Anime RPG"), (2, 3, "2:3 | Anime RPG")] {
+    for (line, column, expected) in [
+        (1, 1, "Working on CombatService.luau:1:1"),
+        (2, 1, "Working on CombatService.luau:2:1"),
+        (2, 3, "Working on CombatService.luau:2:3"),
+    ] {
         call(&core, "POST", "/v1/session/activity", Some(&token), script_activity(&session, "CombatService", line, column, true));
         assert!(wait_until(|| discord.last().flatten().is_some_and(|activity| activity["state"] == expected)));
     }
+
+    call(&core, "POST", "/v1/session/activity", Some(&token), script_activity(&session, "Inventory", 7, 3, true));
+    assert!(wait_until(|| discord.last().flatten().is_some_and(|activity| activity["state"] == "Working on Inventory.luau:7:3")));
 
     core.request_shutdown();
     worker.join().unwrap();

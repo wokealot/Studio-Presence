@@ -41,8 +41,6 @@ export struct Dashboard {
     session-time: string,
     startup: bool,
     privacy: bool,
-    paired: bool,
-    pairing-code: string,
     notice: string,
 }
 
@@ -348,7 +346,6 @@ export component HomePage inherits Rectangle {
     callback set-startup(bool);
     callback set-privacy(bool);
     callback show-sessions();
-    callback show-code();
     callback open-discord();
 
     property <bool> wide: self.width >= 860px;
@@ -539,33 +536,7 @@ export component HomePage inherits Rectangle {
                 }
             }
 
-            if !root.data.paired || root.data.pairing-code != "": Card {
-                HorizontalLayout {
-                    padding: Theme.card-pad;
-                    spacing: 16px;
-                    VerticalLayout { alignment: center; Icon { name: "plug"; size: 22px; } }
-                    VerticalLayout {
-                        alignment: center;
-                        spacing: 3px;
-                        horizontal-stretch: 1;
-                        Label { text: "Pair the Studio plugin"; font-weight: 500; }
-                        Label {
-                            text: "Press Show code, then type the six digits into the Studio Presence panel in Studio.";
-                            color: Theme.secondary;
-                            font-size: 12.5px;
-                            wrap: word-wrap;
-                        }
-                    }
-                    if root.data.pairing-code != "": VerticalLayout {
-                        alignment: center;
-                        Label { text: root.data.pairing-code; font-size: 26px; font-weight: 600; letter-spacing: 2px; }
-                    }
-                    VerticalLayout {
-                        alignment: center;
-                        Button { text: "Show code"; primary: root.data.pairing-code == ""; clicked => { root.show-code(); } }
-                    }
-                }
-            }
+
         }
     }
 }

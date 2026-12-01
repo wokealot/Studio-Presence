@@ -358,14 +358,14 @@ impl Templates {
         let private = t("Working on a private project", "");
         match preset {
             Preset::VsCode | Preset::Custom => Self {
-                editing: t("Editing {script}", "{line}:{column} | {project}"),
-                viewing: t("Viewing {script}", "{line}:{column} | {project}"),
+                editing: t("In {project}", "Working on {script_location}"),
+                viewing: t("In {project}", "Viewing {script_location}"),
                 building: t("Building in {container}", "{project}"),
                 playtesting: t("Playtesting {project}", ""),
                 command_bar: t("Using the command bar", "{project}"),
                 idle,
                 private,
-                studio: t("Working in Studio", "{project}"),
+                studio: t("Not in a script", "In {project}"),
             },
             Preset::Developer => Self {
                 editing: t("Working on {project}", "{script} ({line}/{total_lines})"),
@@ -581,9 +581,19 @@ impl Config {
         if !self.setup_complete {
             self.enabled = false;
         }
-        // The VS Code preset used to leave the cursor out while only viewing a script.
-        if self.presence.preset == Preset::VsCode && self.templates.viewing.state == "{project}" {
-            self.templates.viewing = Templates::preset(Preset::VsCode).viewing;
+        if self.presence.preset == Preset::VsCode {
+            let defaults = Templates::preset(Preset::VsCode);
+            if self.templates.editing == Template::new("Editing {script}", "{line}:{column} | {project}") {
+                self.templates.editing = defaults.editing;
+            }
+            if self.templates.viewing.details == "Viewing {script}"
+                && matches!(self.templates.viewing.state.as_str(), "{project}" | "{line}:{column} | {project}")
+            {
+                self.templates.viewing = defaults.viewing;
+            }
+            if self.templates.studio == Template::new("Working in Studio", "{project}") {
+                self.templates.studio = defaults.studio;
+            }
         }
         self.presence.max_length = self.presence.max_length.clamp(16, 128);
         self.presence.update_interval_secs = self.presence.update_interval_secs.clamp(4, 60);

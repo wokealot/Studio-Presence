@@ -11,8 +11,8 @@
 
 ```
 Playing Roblox Studio
-Editing CombatService.luau
-148:24 | Anime RPG
+In Anime RPG
+Working on CombatService.luau:148:24
 01:24:36 elapsed
 ```
 

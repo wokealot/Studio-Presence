@@ -44,8 +44,8 @@ fn all_text(activity: &Activity) -> serde_json::Value {
 fn vs_code_style_presence() {
     let (core, _, _) = editing_core("vscode", sharing_config());
     let activity = shown(&core);
-    assert_eq!(activity.details.as_deref(), Some("Editing CombatService.luau"));
-    assert_eq!(activity.state.as_deref(), Some("148:24 | Anime RPG"));
+    assert_eq!(activity.details.as_deref(), Some("In Anime RPG"));
+    assert_eq!(activity.state.as_deref(), Some("Working on CombatService.luau:148:24"));
     assert_eq!(activity.large_image.as_deref(), Some("studio"));
     assert_eq!(activity.small_image.as_deref(), Some("modulescript"));
     assert_eq!(activity.small_text.as_deref(), Some("ModuleScript"));
@@ -60,7 +60,7 @@ fn vs_code_style_presence() {
 fn viewing_is_distinguished_from_editing() {
     let (core, token, session) = editing_core("viewing", sharing_config());
     call(&core, "POST", "/v1/session/activity", Some(&token), script_activity(&session, "CombatService", 1, 1, false));
-    assert_eq!(shown(&core).details.as_deref(), Some("Viewing CombatService.luau"));
+    assert_eq!(shown(&core).state.as_deref(), Some("Viewing CombatService.luau:1:1"));
 }
 
 #[test]
@@ -128,7 +128,7 @@ fn privacy_mode_overrides_templates_images_tooltips_and_buttons() {
 fn project_rules_alias_private_and_hide() {
     let (core, _, _) = editing_core("rules", sharing_config());
     core.update_config(|c| c.privacy.project_rules = parse_project_rules("Anime RPG = Project Sakura"));
-    assert_eq!(shown(&core).state.as_deref(), Some("148:24 | Project Sakura"));
+    assert_eq!(shown(&core).details.as_deref(), Some("In Project Sakura"));
     core.update_config(|c| c.privacy.project_rules = parse_project_rules("private: Anime*"));
     assert_eq!(shown(&core).details.as_deref(), Some("Working on a private project"));
     core.update_config(|c| c.privacy.project_rules = parse_project_rules("hide: id:77"));
@@ -145,8 +145,8 @@ fn excluded_scripts_and_hide_all_metadata() {
     let (core, _, _) = editing_core("exclude", sharing_config());
     core.update_config(|c| c.privacy.script_exclusions = vec!["Combat*".into()]);
     let activity = shown(&core);
-    assert_eq!(activity.details.as_deref(), Some("Editing a script"));
-    assert_eq!(activity.state.as_deref(), Some("Anime RPG"));
+    assert_eq!(activity.details.as_deref(), Some("In Anime RPG"));
+    assert_eq!(activity.state, None);
     core.update_config(|c| c.privacy.hide_all_metadata = true);
     let activity = shown(&core);
     assert_eq!((activity.details, activity.state, activity.small_image), (None, None, None));
@@ -167,10 +167,10 @@ fn unicode_names_are_truncated_safely() {
         script_activity(&session, "戦闘サービス戦闘サービス戦闘サービス", 3, 9, true),
     );
     let activity = shown(&core);
-    let details = activity.details.unwrap();
-    assert_eq!(details.chars().count(), 20);
-    assert!(details.ends_with('\u{2026}'));
-    assert_eq!(activity.state.as_deref(), Some("3:9 | ゲーム"));
+    let state = activity.state.unwrap();
+    assert_eq!(state.chars().count(), 20);
+    assert!(state.ends_with('\u{2026}'));
+    assert_eq!(activity.details.as_deref(), Some("In ゲーム"));
 }
 
 #[test]
@@ -212,11 +212,11 @@ fn most_recently_active_session_wins_and_closing_one_keeps_the_other() {
     let (core, token, first) = editing_core("multi", sharing_config());
     let second = connect(&core, &token, "Tower Defense", 88);
     call(&core, "POST", "/v1/session/activity", Some(&token), script_activity(&second, "Waves", 5, 1, true));
-    assert_eq!(shown(&core).state.as_deref(), Some("5:1 | Tower Defense"));
+    assert_eq!(shown(&core).state.as_deref(), Some("Working on Waves.luau:5:1"));
     call(&core, "POST", "/v1/session/activity", Some(&token), script_activity(&first, "CombatService", 2, 2, true));
-    assert_eq!(shown(&core).state.as_deref(), Some("2:2 | Anime RPG"));
+    assert_eq!(shown(&core).state.as_deref(), Some("Working on CombatService.luau:2:2"));
     assert_eq!(call(&core, "POST", "/v1/session/disconnect", Some(&token), json!({ "session_id": first })).0, 200);
-    assert_eq!(shown(&core).state.as_deref(), Some("5:1 | Tower Defense"));
+    assert_eq!(shown(&core).state.as_deref(), Some("Working on Waves.luau:5:1"));
     call(&core, "POST", "/v1/session/disconnect", Some(&token), json!({ "session_id": second }));
     assert_eq!(desired(&core), Desired::Clear(ClearReason::NoSession));
 }
@@ -228,17 +228,17 @@ fn manual_foreground_and_ignored_session_selection() {
     call(&core, "POST", "/v1/session/activity", Some(&token), script_activity(&second, "Waves", 5, 1, true));
     core.update_config(|c| c.sessions.mode = SessionMode::Manual);
     core.lock().sessions.manual = Some(first.clone());
-    assert!(shown(&core).state.unwrap().ends_with("Anime RPG"));
+    assert!(shown(&core).details.unwrap().ends_with("Anime RPG"));
     core.update_config(|c| c.sessions.mode = SessionMode::MostRecentlyOpened);
-    assert!(shown(&core).state.unwrap().ends_with("Tower Defense"));
+    assert!(shown(&core).details.unwrap().ends_with("Tower Defense"));
     core.update_config(|c| c.sessions.mode = SessionMode::Foreground);
     let mut env = env_at(Instant::now());
     env.foreground = Foreground::Studio("Anime RPG - Roblox Studio".into());
     let Desired::Show(activity) = core.lock().resolve(&env).0.desired else { panic!() };
-    assert!(activity.state.unwrap().ends_with("Anime RPG"));
+    assert!(activity.details.unwrap().ends_with("Anime RPG"));
     core.update_config(|c| c.sessions.mode = SessionMode::MostRecentlyActive);
     core.lock().sessions.get_mut(&second).unwrap().ignored = true;
-    assert!(shown(&core).state.unwrap().ends_with("Anime RPG"));
+    assert!(shown(&core).details.unwrap().ends_with("Anime RPG"));
 }
 
 #[test]
@@ -274,13 +274,13 @@ fn idle_behaviours() {
     assert_eq!(resolve(&core), Desired::Clear(ClearReason::Idle));
     core.update_config(|c| c.idle.behavior = IdleBehavior::KeepLast);
     let Desired::Show(activity) = resolve(&core) else { panic!() };
-    assert_eq!(activity.details.as_deref(), Some("Editing CombatService.luau"));
+    assert_eq!(activity.details.as_deref(), Some("In Anime RPG"));
     core.update_config(|c| {
         c.idle.behavior = IdleBehavior::ShowIdle;
         c.idle.enabled = false;
     });
     let Desired::Show(activity) = resolve(&core) else { panic!() };
-    assert_eq!(activity.details.as_deref(), Some("Editing CombatService.luau"));
+    assert_eq!(activity.details.as_deref(), Some("In Anime RPG"));
 }
 
 #[test]
@@ -293,7 +293,7 @@ fn recent_windows_input_in_studio_prevents_idle() {
     let id = state.sessions.iter().next().unwrap().id.clone();
     state.sessions.get_mut(&id).unwrap().last_seen = later.now;
     let Desired::Show(activity) = state.resolve(&later).0.desired else { panic!() };
-    assert_eq!(activity.details.as_deref(), Some("Editing CombatService.luau"));
+    assert_eq!(activity.details.as_deref(), Some("In Anime RPG"));
     later.foreground = Foreground::Other;
     let Desired::Show(activity) = state.resolve(&later).0.desired else { panic!() };
     assert_eq!(activity.details.as_deref(), Some("Idle in Roblox Studio"));
@@ -311,7 +311,7 @@ fn playtest_takes_priority_and_ends_cleanly() {
     call(&core, "POST", "/v1/playtest", Some(&token), json!({ "mode": "run", "place": place }));
     assert_eq!(shown(&core).small_text.as_deref(), Some("Running a simulation"));
     call(&core, "POST", "/v1/playtest", Some(&token), json!({ "place": place }));
-    assert_eq!(shown(&core).details.as_deref(), Some("Editing CombatService.luau"));
+    assert_eq!(shown(&core).details.as_deref(), Some("In Anime RPG"));
     let (_, body) = call(&core, "POST", "/v1/playtest", Some(&token), json!({ "mode": "play", "place": { "place_id": 5 } }));
     assert_eq!(body["matched"], false);
 }
@@ -325,7 +325,7 @@ fn building_never_claims_more_than_is_known() {
     post(json!({ "kind": "build", "active": true }));
     assert_eq!(shown(&core).details.as_deref(), Some("Building"));
     post(json!({ "kind": "studio" }));
-    assert_eq!(shown(&core).details.as_deref(), Some("Working in Studio"));
+    assert_eq!(shown(&core).details.as_deref(), Some("Not in a script"));
     core.update_config(|c| c.presence.manual_activity = "Animating".into());
     assert_eq!(shown(&core).details.as_deref(), Some("Animating"));
     post(json!({ "kind": "command_bar", "active": true }));

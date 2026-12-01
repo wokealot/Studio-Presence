@@ -34,7 +34,7 @@ Restart Studio. Open the **Plugins** tab and click **Studio Presence** to show t
 
 The plugin installed by Studio Presence connects automatically. If you installed the standalone plugin by hand, pair it once:
 
-1. In the app, press **Show code**. A six-digit code appears for five minutes.
+1. In **Advanced → Manual pairing**, press **Show code**. A six-digit code appears for five minutes.
 2. Type it in the Studio panel and press **Pair**.
 
 Pairing happens once per PC. Each Studio window connects on its own after that.
