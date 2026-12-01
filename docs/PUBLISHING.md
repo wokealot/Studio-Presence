@@ -24,7 +24,7 @@ Missing assets just show no image; the large image falls back to `studio`. Asset
 
 1. Update `version` in `desktop/Cargo.toml`, `Version` in `plugin/src/Config.luau`, and add a `## X.Y.Z` section to `CHANGELOG.md`.
 2. Run the manual checklist in `docs/DEVELOPMENT.md`.
-3. `git tag vX.Y.Z && git push origin vX.Y.Z`.
+3. Push to `main`. When the version in `desktop/Cargo.toml` has no release yet, the **Release** workflow creates the `vX.Y.Z` tag and release itself. (Pushing a tag or running the workflow by hand also works.)
 4. The **Release** workflow builds the plugin and the app with MSVC for x64 and ARM64, builds the installer, writes `SHA256SUMS.txt` and publishes a GitHub Release with the changelog section as notes.
 
 Code signing (optional, later): sign `StudioPresence.exe` and the installer with `signtool sign /fd SHA256 /tr <timestamp-url> /td SHA256 ...` in the Package step, using a certificate stored as a repository secret. Signing removes the SmartScreen warning over time.

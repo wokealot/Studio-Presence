@@ -1,6 +1,9 @@
 name: Release
+# Publishes a release when the version in desktop/Cargo.toml changes on main
+# (the tag is created here), when a v* tag is pushed, or when run by hand.
 on:
   push:
+    branches: [main]
     tags: ["v*"]
   workflow_dispatch:
 
@@ -8,7 +11,29 @@ permissions:
   contents: write
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      release: ${{ steps.check.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(grep -m1 '^version' desktop/Cargo.toml | cut -d '"' -f2)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release v$version already exists"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
+    needs: version
+    if: needs.version.outputs.release == 'true'
     runs-on: windows-latest
     strategy:
       matrix:
@@ -27,8 +52,7 @@ jobs:
       - name: Package
         shell: pwsh
         run: |
-          $version = "${{ github.ref_name }}".TrimStart("v")
-          if ($version -notmatch '^\d+\.\d+\.\d+') { $version = "0.0.0" }
+          $version = "${{ needs.version.outputs.version }}"
           $arch = if ("${{ matrix.target }}" -like "aarch64*") { "arm64" } else { "x64" }
           New-Item -ItemType Directory -Force dist | Out-Null
           $exe = "desktop/target/${{ matrix.target }}/release/StudioPresence.exe"
@@ -44,9 +68,8 @@ jobs:
           path: dist/*
 
   publish:
-    needs: build
+    needs: [version, build]
     runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/')
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -57,10 +80,13 @@ jobs:
         run: cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
       - name: Release notes
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          version="${{ needs.version.outputs.version }}"
           awk -v v="$version" '$0 ~ "^## \\[?"v {p=1; next} /^## / && p {exit} p' CHANGELOG.md > notes.md
           cat docs/RELEASE_FOOTER.md >> notes.md
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ needs.version.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          name: Studio Presence ${{ needs.version.outputs.version }}
           files: dist/*
           body_path: notes.md
