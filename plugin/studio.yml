@@ -1,0 +1,26 @@
+---
+base: luau
+name: studio
+globals:
+  game:
+    any: true
+  plugin:
+    any: true
+  settings:
+    args: []
+  workspace:
+    any: true
+  Enum:
+    any: true
+  Color3:
+    any: true
+  UDim2:
+    any: true
+  DockWidgetPluginGuiInfo:
+    any: true
+  script:
+    any: true
+  task:
+    any: true
+  typeof:
+    any: true

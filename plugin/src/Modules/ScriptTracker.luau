@@ -1,0 +1,180 @@
+--!strict
+
+--|| Services ||--
+local ScriptEditorService = game:GetService("ScriptEditorService")
+local StudioService = game:GetService("StudioService")
+
+--|| Imports ||--
+local Config = require(script.Parent.Parent.Config)
+local Trove = require(script.Parent.Parent.Packages.Trove)
+
+--|| Types ||--
+export type Snapshot = {
+	Name: string,
+	Class: string,
+	Path: string,
+	Line: number?,
+	Column: number?,
+	TotalLines: number?,
+	Editing: boolean,
+}
+
+--|| Variables ||--
+local ActiveScript : LuaSourceContainer? = nil
+local ActiveDocument : ScriptDocument? = nil
+local Line : number? = nil
+local Column : number? = nil
+local EditedAt = -math.huge
+local CommandBarAt = -math.huge
+
+--|| Functions ||--
+local function FindDocument(Source : LuaSourceContainer): ScriptDocument?
+	local Ok, Document = pcall(ScriptEditorService.FindScriptDocument, ScriptEditorService, Source)
+	if not Ok or typeof(Document) ~= "Instance" then
+		return nil
+	end
+
+	return Document
+end
+
+local function IsCommandBar(Document : ScriptDocument): boolean
+	local Ok, Result = pcall(Document.IsCommandBar, Document)
+
+	return Ok and Result == true
+end
+
+local function ToColumn(Document : ScriptDocument, CursorLine : number, Character : number): number
+	local Ok, Text = pcall(Document.GetLine, Document, CursorLine)
+	if not Ok or type(Text) ~= "string" then
+		return Character
+	end
+
+	local Length = utf8.len(string.sub(Text, 1, math.max(Character - 1, 0)))
+	if not Length then
+		return Character
+	end
+
+	return Length + 1
+end
+
+local function ReadCursor(Document : ScriptDocument)
+	local Ok, CursorLine, Character = pcall(Document.GetSelection, Document)
+	if not Ok or type(CursorLine) ~= "number" or type(Character) ~= "number" then
+		Line, Column = nil, nil
+
+		return
+	end
+
+	Line = CursorLine
+	Column = ToColumn(Document, CursorLine, Character)
+end
+
+local function GetSnapshot(): Snapshot?
+	local Source = ActiveScript
+	if not Source or not Source.Parent then
+		return nil
+	end
+
+	local TotalLines : number? = nil
+	local Document = ActiveDocument
+	if Document then
+		local Ok, Count = pcall(Document.GetLineCount, Document)
+		TotalLines = if Ok and type(Count) == "number" then Count else nil
+	end
+
+	return {
+		Name = Source.Name,
+		Class = Source.ClassName,
+		Path = Source:GetFullName(),
+		Line = Line,
+		Column = Column,
+		TotalLines = TotalLines,
+		Editing = os.clock() - EditedAt < Config.EditingHold,
+	}
+end
+
+local function UsingCommandBar(): boolean
+	return os.clock() - CommandBarAt < Config.CommandBarHold
+end
+
+local function Expiries(): { number }
+	return { EditedAt + Config.EditingHold, CommandBarAt + Config.CommandBarHold }
+end
+
+local function Start(OnChanged : (Active : boolean) -> ()): Trove.Trove
+	local Cleaner = Trove.new()
+	local Bound = Trove.new()
+
+	local function Bind()
+		Bound:Clean()
+		Line, Column = nil, nil
+		EditedAt = -math.huge
+
+		local Source = StudioService.ActiveScript
+		ActiveScript = if Source and Source:IsA("LuaSourceContainer") then Source else nil
+		ActiveDocument = if ActiveScript then FindDocument(ActiveScript) else nil
+
+		local Tracked = ActiveScript
+		if Tracked then
+			Bound:Connect(Tracked:GetPropertyChangedSignal("Name"), function()
+				OnChanged(false)
+			end)
+			Bound:Connect(Tracked.AncestryChanged, function()
+				OnChanged(false)
+			end)
+		end
+
+		local Document = ActiveDocument
+		if Document then
+			ReadCursor(Document)
+			Bound:Connect(Document.SelectionChanged, function(CursorLine : number, Character : number)
+				Line = CursorLine
+				Column = ToColumn(Document, CursorLine, Character)
+				OnChanged(true)
+			end)
+		end
+
+		OnChanged(true)
+	end
+
+	Cleaner:Add(function()
+		Bound:Destroy()
+		ActiveScript, ActiveDocument = nil, nil
+	end)
+	Cleaner:Connect(StudioService:GetPropertyChangedSignal("ActiveScript"), Bind)
+	Cleaner:Connect(ScriptEditorService.TextDocumentDidOpen, function()
+		if ActiveScript and not ActiveDocument then
+			Bind()
+		end
+	end)
+	Cleaner:Connect(ScriptEditorService.TextDocumentDidClose, function(Document : ScriptDocument)
+		if Document == ActiveDocument then
+			task.defer(Bind)
+		end
+	end)
+	Cleaner:Connect(ScriptEditorService.TextDocumentDidChange, function(Document : ScriptDocument)
+		if IsCommandBar(Document) then
+			CommandBarAt = os.clock()
+			OnChanged(true)
+
+			return
+		end
+
+		if Document ~= ActiveDocument then
+			return
+		end
+
+		EditedAt = os.clock()
+		OnChanged(true)
+	end)
+	Bind()
+
+	return Cleaner
+end
+
+return table.freeze({
+	GetSnapshot = GetSnapshot,
+	UsingCommandBar = UsingCommandBar,
+	Expiries = Expiries,
+	Start = Start,
+})

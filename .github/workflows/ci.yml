@@ -1,0 +1,53 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Format
+        run: cargo fmt --check
+        working-directory: desktop
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+        working-directory: desktop
+      - name: Tests
+        run: cargo test
+        working-directory: desktop
+      - name: Plugin end-to-end test (real plugin code, real companion, mock Discord)
+        run: scripts/test-plugin.sh
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - name: Clippy (Windows UI)
+        run: cargo clippy --release -- -D warnings
+        working-directory: desktop
+      - name: Tests
+        run: cargo test
+        working-directory: desktop
+
+  plugin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: CompeyDev/setup-rokit@v0.1.2
+      - name: Lint
+        run: |
+          selene src
+          stylua --check src
+        working-directory: plugin
+      - name: Build
+        run: rojo build default.project.json -o build/StudioPresence.rbxm
+        working-directory: plugin

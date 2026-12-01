@@ -1,0 +1,1600 @@
+{
+  "className": "ScrollingFrame",
+  "properties": {
+    "Size": {
+      "UDim2": [
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    "BorderSizePixel": 0,
+    "ScrollBarThickness": 6,
+    "CanvasSize": {
+      "UDim2": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "AutomaticCanvasSize": "Y",
+    "ScrollingDirection": "Y",
+    "VerticalScrollBarInset": "ScrollBar"
+  },
+  "attributes": {
+    "Background": "MainBackground",
+    "Scrollbar": "ScrollBar"
+  },
+  "children": [
+    {
+      "className": "UIListLayout",
+      "properties": {
+        "Padding": {
+          "UDim": [
+            0,
+            10
+          ]
+        },
+        "SortOrder": "LayoutOrder"
+      }
+    },
+    {
+      "className": "UIPadding",
+      "properties": {
+        "PaddingTop": {
+          "UDim": [
+            0,
+            12
+          ]
+        },
+        "PaddingBottom": {
+          "UDim": [
+            0,
+            12
+          ]
+        },
+        "PaddingLeft": {
+          "UDim": [
+            0,
+            12
+          ]
+        },
+        "PaddingRight": {
+          "UDim": [
+            0,
+            12
+          ]
+        }
+      }
+    },
+    {
+      "className": "Frame",
+      "name": "Header",
+      "properties": {
+        "Size": {
+          "UDim2": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              28
+            ]
+          ]
+        },
+        "BackgroundTransparency": 1,
+        "LayoutOrder": 1
+      },
+      "children": [
+        {
+          "className": "TextLabel",
+          "name": "Title",
+          "properties": {
+            "Text": "Studio Presence",
+            "TextSize": 20,
+            "FontFace": {
+              "Font": {
+                "family": "rbxasset://fonts/families/BuilderSans.json",
+                "weight": "Bold",
+                "style": "Normal"
+              }
+            },
+            "BackgroundTransparency": 1,
+            "TextXAlignment": "Left",
+            "LayoutOrder": 0,
+            "Size": {
+              "UDim2": [
+                [
+                  1,
+                  -70
+                ],
+                [
+                  1,
+                  0
+                ]
+              ]
+            }
+          },
+          "attributes": {
+            "Text": "MainText"
+          }
+        },
+        {
+          "className": "TextLabel",
+          "name": "Version",
+          "properties": {
+            "Text": "",
+            "TextSize": 13,
+            "FontFace": {
+              "Font": {
+                "family": "rbxasset://fonts/families/BuilderSans.json",
+                "weight": "Regular",
+                "style": "Normal"
+              }
+            },
+            "BackgroundTransparency": 1,
+            "TextXAlignment": "Right",
+            "LayoutOrder": 0,
+            "Size": {
+              "UDim2": [
+                [
+                  0,
+                  70
+                ],
+                [
+                  1,
+                  0
+                ]
+              ]
+            },
+            "Position": {
+              "UDim2": [
+                [
+                  1,
+                  -70
+                ],
+                [
+                  0,
+                  0
+                ]
+              ]
+            }
+          },
+          "attributes": {
+            "Text": "DimmedText"
+          }
+        }
+      ]
+    },
+    {
+      "className": "Frame",
+      "name": "Status",
+      "properties": {
+        "Size": {
+          "UDim2": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        "AutomaticSize": "Y",
+        "LayoutOrder": 2,
+        "BorderSizePixel": 0
+      },
+      "attributes": {
+        "Background": "InputFieldBackground"
+      },
+      "children": [
+        {
+          "className": "UICorner",
+          "properties": {
+            "CornerRadius": {
+              "UDim": [
+                0,
+                8
+              ]
+            }
+          }
+        },
+        {
+          "className": "UIStroke",
+          "properties": {
+            "Thickness": 1,
+            "ApplyStrokeMode": "Border"
+          },
+          "attributes": {
+            "Stroke": "Border"
+          }
+        },
+        {
+          "className": "UIPadding",
+          "properties": {
+            "PaddingTop": {
+              "UDim": [
+                0,
+                10
+              ]
+            },
+            "PaddingBottom": {
+              "UDim": [
+                0,
+                10
+              ]
+            },
+            "PaddingLeft": {
+              "UDim": [
+                0,
+                10
+              ]
+            },
+            "PaddingRight": {
+              "UDim": [
+                0,
+                10
+              ]
+            }
+          }
+        },
+        {
+          "className": "UIListLayout",
+          "properties": {
+            "Padding": {
+              "UDim": [
+                0,
+                6
+              ]
+            },
+            "SortOrder": "LayoutOrder",
+            "FillDirection": "Vertical"
+          }
+        },
+        {
+          "className": "Frame",
+          "name": "Companion",
+          "properties": {
+            "Size": {
+              "UDim2": [
+                [
+                  1,
+                  0
+                ],
+                [
+                  0,
+                  20
+                ]
+              ]
+            },
+            "BackgroundTransparency": 1,
+            "LayoutOrder": 1
+          },
+          "children": [
+            {
+              "className": "TextLabel",
+              "name": "Label",
+              "properties": {
+                "Text": "Desktop app",
+                "TextSize": 14,
+                "FontFace": {
+                  "Font": {
+                    "family": "rbxasset://fonts/families/BuilderSans.json",
+                    "weight": "Regular",
+                    "style": "Normal"
+                  }
+                },
+                "BackgroundTransparency": 1,
+                "TextXAlignment": "Left",
+                "LayoutOrder": 0,
+                "Size": {
+                  "UDim2": [
+                    [
+                      0.42,
+                      0
+                    ],
+                    [
+                      1,
+                      0
+                    ]
+                  ]
+                }
+              },
+              "attributes": {
+                "Text": "DimmedText"
+              }
+            },
+            {
+              "className": "TextLabel",
+              "name": "Value",
+              "properties": {
+                "Text": "\u2014",
+                "TextSize": 14,
+                "FontFace": {
+                  "Font": {
+                    "family": "rbxasset://fonts/families/BuilderSans.json",
+                    "weight": "Medium",
+                    "style": "Normal"
+                  }
+                },
+                "BackgroundTransparency": 1,
+                "TextXAlignment": "Right",
+                "LayoutOrder": 0,
+                "Size": {
+                  "UDim2": [
+                    [
+                      0.58,
+                      0
+                    ],
+                    [
+                      1,
+                      0
+                    ]
+                  ]
+                },
+                "Position": {
+                  "UDim2": [
+                    [
+                      0.42,
+                      0
+                    ],
+                    [
+                      0,
+                      0
+                    ]
+                  ]
+                },
+                "TextTruncate": "AtEnd"
+              },
+              "attributes": {
+                "Text": "MainText"
+              }
+            }
+          ]
+        },
+        {
+          "className": "Frame",
+          "name": "Discord",
+          "properties": {
+            "Size": {
+              "UDim2": [
+                [
+                  1,
+                  0
+                ],
+                [
+                  0,
+                  20
+                ]
+              ]
+            },
+            "BackgroundTransparency": 1,
+            "LayoutOrder": 2
+          },
+          "children": [
+            {
+              "className": "TextLabel",
+              "name": "Label",
+              "properties": {
+                "Text": "Discord",
+                "TextSize": 14,
+                "FontFace": {
+                  "Font": {
+                    "family": "rbxasset://fonts/families/BuilderSans.json",
+                    "weight": "Regular",
+                    "style": "Normal"
+                  }
+                },
+                "BackgroundTransparency": 1,
+                "TextXAlignment": "Left",
+                "LayoutOrder": 0,
+                "Size": {
+                  "UDim2": [
+                    [
+                      0.42,
+                      0
+                    ],
+                    [
+                      1,
+                      0
+                    ]
+                  ]
+                }
+              },
+              "attributes": {
+                "Text": "DimmedText"
+              }
+            },
+            {
+              "className": "TextLabel",
+              "name": "Value",
+              "properties": {
+                "Text": "\u2014",
+                "TextSize": 14,
+                "FontFace": {
+                  "Font": {
+                    "family": "rbxasset://fonts/families/BuilderSans.json",
+                    "weight": "Medium",
+                    "style": "Normal"
+                  }
+                },
+                "BackgroundTransparency": 1,
+                "TextXAlignment": "Right",
+                "LayoutOrder": 0,
+                "Size": {
+                  "UDim2": [
+                    [
+                      0.58,
+                      0
+                    ],
+                    [
+                      1,
+                      0
+                    ]
+                  ]
+                },
+                "Position": {
+                  "UDim2": [
+                    [
+                      0.42,
+                      0
+                    ],
+                    [
+                      0,
+                      0
+                    ]
+                  ]
+                },
+                "TextTruncate": "AtEnd"
+              },
+              "attributes": {
+                "Text": "MainText"
+              }
+            }
+          ]
+        },
+        {
+          "className": "Frame",
+          "name": "Activity",
+          "properties": {
+            "Size": {
+              "UDim2": [
+                [
+                  1,
+                  0
+                ],
+                [
+                  0,
+                  20
+                ]
+              ]
+            },
+            "BackgroundTransparency": 1,
+            "LayoutOrder": 3
+          },
+          "children": [
+            {
+              "className": "TextLabel",
+              "name": "Label",
+              "properties": {
+                "Text": "Detected",
+                "TextSize": 14,
+                "FontFace": {
+                  "Font": {
+                    "family": "rbxasset://fonts/families/BuilderSans.json",
+                    "weight": "Regular",
+                    "style": "Normal"
+                  }
+                },
+                "BackgroundTransparency": 1,
+                "TextXAlignment": "Left",
+                "LayoutOrder": 0,
+                "Size": {
+                  "UDim2": [
+                    [
+                      0.42,
+                      0
+                    ],
+                    [
+                      1,
+                      0
+                    ]
+                  ]
+                }
+              },
+              "attributes": {
+                "Text": "DimmedText"
+              }
+            },
+            {
+              "className": "TextLabel",
+              "name": "Value",
+              "properties": {
+                "Text": "\u2014",
+                "TextSize": 14,
+                "FontFace": {
+                  "Font": {
+                    "family": "rbxasset://fonts/families/BuilderSans.json",
+                    "weight": "Medium",
+                    "style": "Normal"
+                  }
+                },
+                "BackgroundTransparency": 1,
+                "TextXAlignment": "Right",
+                "LayoutOrder": 0,
+                "Size": {
+                  "UDim2": [
+                    [
+                      0.58,
+                      0
+                    ],
+                    [
+                      1,
+                      0
+                    ]
+                  ]
+                },
+                "Position": {
+                  "UDim2": [
+                    [
+                      0.42,
+                      0
+                    ],
+                    [
+                      0,
+                      0
+                    ]
+                  ]
+                },
+                "TextTruncate": "AtEnd"
+              },
+              "attributes": {
+                "Text": "MainText"
+              }
+            }
+          ]
+        },
+        {
+          "className": "TextLabel",
+          "name": "Message",
+          "properties": {
+            "Text": "",
+            "TextSize": 13,
+            "FontFace": {
+              "Font": {
+                "family": "rbxasset://fonts/families/BuilderSans.json",
+                "weight": "Regular",
+                "style": "Normal"
+              }
+            },
+            "BackgroundTransparency": 1,
+            "TextXAlignment": "Left",
+            "LayoutOrder": 4,
+            "Size": {
+              "UDim2": [
+                [
+                  1,
+                  0
+                ],
+                [
+                  0,
+                  0
+                ]
+              ]
+            },
+            "TextWrapped": true,
+            "AutomaticSize": "Y"
+          },
+          "attributes": {
+            "Text": "DimmedText"
+          }
+        }
+      ]
+    },
+    {
+      "className": "Frame",
+      "name": "Toggles",
+      "properties": {
+        "Size": {
+          "UDim2": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        "AutomaticSize": "Y",
+        "BackgroundTransparency": 1,
+        "LayoutOrder": 3
+      },
+      "children": [
+        {
+          "className": "UIListLayout",
+          "properties": {
+            "Padding": {
+              "UDim": [
+                0,
+                6
+              ]
+            },
+            "SortOrder": "LayoutOrder",
+            "FillDirection": "Vertical"
+          }
+        },
+        {
+          "className": "TextButton",
+          "name": "Sharing",
+          "properties": {
+            "Text": "Share on Discord",
+            "TextSize": 14,
+            "FontFace": {
+              "Font": {
+                "family": "rbxasset://fonts/families/BuilderSans.json",
+                "weight": "Medium",
+                "style": "Normal"
+              }
+            },
+            "AutoButtonColor": true,
+            "LayoutOrder": 1,
+            "Size": {
+              "UDim2": [
+                [
+                  1,
+                  0
+                ],
+                [
+                  0,
+                  32
+                ]
+              ]
+            },
+            "BorderSizePixel": 0
+          },
+          "attributes": {
+            "Background": "Button",
+            "Text": "ButtonText"
+          },
+          "children": [
+            {
+              "className": "UICorner",
+              "properties": {
+                "CornerRadius": {
+                  "UDim": [
+                    0,
+                    6
+                  ]
+                }
+              }
+            },
+            {
+              "className": "UIStroke",
+              "properties": {
+                "Thickness": 1,
+                "ApplyStrokeMode": "Border"
+              },
+              "attributes": {
+                "Stroke": "Border"
+              }
+            }
+          ]
+        },
+        {
+          "className": "TextButton",
+          "name": "Privacy",
+          "properties": {
+            "Text": "Privacy mode",
+            "TextSize": 14,
+            "FontFace": {
+              "Font": {
+                "family": "rbxasset://fonts/families/BuilderSans.json",
+                "weight": "Medium",
+                "style": "Normal"
+              }
+            },
+            "AutoButtonColor": true,
+            "LayoutOrder": 2,
+            "Size": {
+              "UDim2": [
+                [
+                  1,
+                  0
+                ],
+                [
+                  0,
+                  32
+                ]
+              ]
+            },
+            "BorderSizePixel": 0
+          },
+          "attributes": {
+            "Background": "Button",
+            "Text": "ButtonText"
+          },
+          "children": [
+            {
+              "className": "UICorner",
+              "properties": {
+                "CornerRadius": {
+                  "UDim": [
+                    0,
+                    6
+                  ]
+                }
+              }
+            },
+            {
+              "className": "UIStroke",
+              "properties": {
+                "Thickness": 1,
+                "ApplyStrokeMode": "Border"
+              },
+              "attributes": {
+                "Stroke": "Border"
+              }
+            }
+          ]
+        },
+        {
+          "className": "TextButton",
+          "name": "Integration",
+          "properties": {
+            "Text": "Connect to the desktop app",
+            "TextSize": 14,
+            "FontFace": {
+              "Font": {
+                "family": "rbxasset://fonts/families/BuilderSans.json",
+                "weight": "Medium",
+                "style": "Normal"
+              }
+            },
+            "AutoButtonColor": true,
+            "LayoutOrder": 3,
+            "Size": {
+              "UDim2": [
+                [
+                  1,
+                  0
+                ],
+                [
+                  0,
+                  32
+                ]
+              ]
+            },
+            "BorderSizePixel": 0
+          },
+          "attributes": {
+            "Background": "Button",
+            "Text": "ButtonText"
+          },
+          "children": [
+            {
+              "className": "UICorner",
+              "properties": {
+                "CornerRadius": {
+                  "UDim": [
+                    0,
+                    6
+                  ]
+                }
+              }
+            },
+            {
+              "className": "UIStroke",
+              "properties": {
+                "Thickness": 1,
+                "ApplyStrokeMode": "Border"
+              },
+              "attributes": {
+                "Stroke": "Border"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "className": "Frame",
+      "name": "Pairing",
+      "properties": {
+        "Size": {
+          "UDim2": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        "AutomaticSize": "Y",
+        "LayoutOrder": 4,
+        "BorderSizePixel": 0
+      },
+      "attributes": {
+        "Background": "InputFieldBackground"
+      },
+      "children": [
+        {
+          "className": "UICorner",
+          "properties": {
+            "CornerRadius": {
+              "UDim": [
+                0,
+                8
+              ]
+            }
+          }
+        },
+        {
+          "className": "UIStroke",
+          "properties": {
+            "Thickness": 1,
+            "ApplyStrokeMode": "Border"
+          },
+          "attributes": {
+            "Stroke": "Border"
+          }
+        },
+        {
+          "className": "UIPadding",
+          "properties": {
+            "PaddingTop": {
+              "UDim": [
+                0,
+                10
+              ]
+            },
+            "PaddingBottom": {
+              "UDim": [
+                0,
+                10
+              ]
+            },
+            "PaddingLeft": {
+              "UDim": [
+                0,
+                10
+              ]
+            },
+            "PaddingRight": {
+              "UDim": [
+                0,
+                10
+              ]
+            }
+          }
+        },
+        {
+          "className": "UIListLayout",
+          "properties": {
+            "Padding": {
+              "UDim": [
+                0,
+                6
+              ]
+            },
+            "SortOrder": "LayoutOrder",
+            "FillDirection": "Vertical"
+          }
+        },
+        {
+          "className": "TextLabel",
+          "name": "Heading",
+          "properties": {
+            "Text": "Pair with the desktop app",
+            "TextSize": 15,
+            "FontFace": {
+              "Font": {
+                "family": "rbxasset://fonts/families/BuilderSans.json",
+                "weight": "Bold",
+                "style": "Normal"
+              }
+            },
+            "BackgroundTransparency": 1,
+            "TextXAlignment": "Left",
+            "LayoutOrder": 1,
+            "Size": {
+              "UDim2": [
+                [
+                  1,
+                  0
+                ],
+                [
+                  0,
+                  21
+                ]
+              ]
+            }
+          },
+          "attributes": {
+            "Text": "MainText"
+          }
+        },
+        {
+          "className": "TextLabel",
+          "name": "Help",
+          "properties": {
+            "Text": "In the desktop app press Show code, then type the six digits here.",
+            "TextSize": 13,
+            "FontFace": {
+              "Font": {
+                "family": "rbxasset://fonts/families/BuilderSans.json",
+                "weight": "Regular",
+                "style": "Normal"
+              }
+            },
+            "BackgroundTransparency": 1,
+            "TextXAlignment": "Left",
+            "LayoutOrder": 2,
+            "Size": {
+              "UDim2": [
+                [
+                  1,
+                  0
+                ],
+                [
+                  0,
+                  0
+                ]
+              ]
+            },
+            "TextWrapped": true,
+            "AutomaticSize": "Y"
+          },
+          "attributes": {
+            "Text": "DimmedText"
+          }
+        },
+        {
+          "className": "Frame",
+          "name": "CodeRow",
+          "properties": {
+            "Size": {
+              "UDim2": [
+                [
+                  1,
+                  0
+                ],
+                [
+                  0,
+                  32
+                ]
+              ]
+            },
+            "BackgroundTransparency": 1,
+            "LayoutOrder": 3
+          },
+          "children": [
+            {
+              "className": "TextBox",
+              "name": "Code",
+              "properties": {
+                "Text": "",
+                "PlaceholderText": "123 456",
+                "TextSize": 14,
+                "FontFace": {
+                  "Font": {
+                    "family": "rbxasset://fonts/families/BuilderSans.json",
+                    "weight": "Regular",
+                    "style": "Normal"
+                  }
+                },
+                "ClearTextOnFocus": false,
+                "BorderSizePixel": 0,
+                "TextXAlignment": "Left",
+                "Size": {
+                  "UDim2": [
+                    [
+                      1,
+                      -92
+                    ],
+                    [
+                      1,
+                      0
+                    ]
+                  ]
+                }
+              },
+              "attributes": {
+                "Background": "MainBackground",
+                "Text": "MainText",
+                "Placeholder": "DimmedText"
+              },
+              "children": [
+                {
+                  "className": "UICorner",
+                  "properties": {
+                    "CornerRadius": {
+                      "UDim": [
+                        0,
+                        6
+                      ]
+                    }
+                  }
+                },
+                {
+                  "className": "UIStroke",
+                  "properties": {
+                    "Thickness": 1,
+                    "ApplyStrokeMode": "Border"
+                  },
+                  "attributes": {
+                    "Stroke": "Border"
+                  }
+                },
+                {
+                  "className": "UIPadding",
+                  "properties": {
+                    "PaddingLeft": {
+                      "UDim": [
+                        0,
+                        8
+                      ]
+                    },
+                    "PaddingRight": {
+                      "UDim": [
+                        0,
+                        8
+                      ]
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "className": "TextButton",
+              "name": "Pair",
+              "properties": {
+                "Text": "Pair",
+                "TextSize": 14,
+                "FontFace": {
+                  "Font": {
+                    "family": "rbxasset://fonts/families/BuilderSans.json",
+                    "weight": "Medium",
+                    "style": "Normal"
+                  }
+                },
+                "AutoButtonColor": true,
+                "LayoutOrder": 0,
+                "Size": {
+                  "UDim2": [
+                    [
+                      0,
+                      84
+                    ],
+                    [
+                      1,
+                      0
+                    ]
+                  ]
+                },
+                "BorderSizePixel": 0,
+                "Position": {
+                  "UDim2": [
+                    [
+                      1,
+                      -84
+                    ],
+                    [
+                      0,
+                      0
+                    ]
+                  ]
+                }
+              },
+              "attributes": {
+                "Background": "DialogMainButton",
+                "Text": "DialogMainButtonText"
+              },
+              "children": [
+                {
+                  "className": "UICorner",
+                  "properties": {
+                    "CornerRadius": {
+                      "UDim": [
+                        0,
+                        6
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "className": "Frame",
+          "name": "PortRow",
+          "properties": {
+            "Size": {
+              "UDim2": [
+                [
+                  1,
+                  0
+                ],
+                [
+                  0,
+                  28
+                ]
+              ]
+            },
+            "BackgroundTransparency": 1,
+            "LayoutOrder": 4
+          },
+          "children": [
+            {
+              "className": "TextLabel",
+              "name": "Label",
+              "properties": {
+                "Text": "Port",
+                "TextSize": 13,
+                "FontFace": {
+                  "Font": {
+                    "family": "rbxasset://fonts/families/BuilderSans.json",
+                    "weight": "Regular",
+                    "style": "Normal"
+                  }
+                },
+                "BackgroundTransparency": 1,
+                "TextXAlignment": "Left",
+                "LayoutOrder": 0,
+                "Size": {
+                  "UDim2": [
+                    [
+                      1,
+                      -92
+                    ],
+                    [
+                      1,
+                      0
+                    ]
+                  ]
+                }
+              },
+              "attributes": {
+                "Text": "DimmedText"
+              }
+            },
+            {
+              "className": "TextBox",
+              "name": "Port",
+              "properties": {
+                "Text": "",
+                "PlaceholderText": "47821",
+                "TextSize": 14,
+                "FontFace": {
+                  "Font": {
+                    "family": "rbxasset://fonts/families/BuilderSans.json",
+                    "weight": "Regular",
+                    "style": "Normal"
+                  }
+                },
+                "ClearTextOnFocus": false,
+                "BorderSizePixel": 0,
+                "TextXAlignment": "Center",
+                "Size": {
+                  "UDim2": [
+                    [
+                      0,
+                      84
+                    ],
+                    [
+                      1,
+                      0
+                    ]
+                  ]
+                },
+                "Position": {
+                  "UDim2": [
+                    [
+                      1,
+                      -84
+                    ],
+                    [
+                      0,
+                      0
+                    ]
+                  ]
+                }
+              },
+              "attributes": {
+                "Background": "MainBackground",
+                "Text": "MainText",
+                "Placeholder": "DimmedText"
+              },
+              "children": [
+                {
+                  "className": "UICorner",
+                  "properties": {
+                    "CornerRadius": {
+                      "UDim": [
+                        0,
+                        6
+                      ]
+                    }
+                  }
+                },
+                {
+                  "className": "UIStroke",
+                  "properties": {
+                    "Thickness": 1,
+                    "ApplyStrokeMode": "Border"
+                  },
+                  "attributes": {
+                    "Stroke": "Border"
+                  }
+                },
+                {
+                  "className": "UIPadding",
+                  "properties": {
+                    "PaddingLeft": {
+                      "UDim": [
+                        0,
+                        8
+                      ]
+                    },
+                    "PaddingRight": {
+                      "UDim": [
+                        0,
+                        8
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "className": "TextButton",
+      "name": "Reconnect",
+      "properties": {
+        "Text": "Reconnect",
+        "TextSize": 14,
+        "FontFace": {
+          "Font": {
+            "family": "rbxasset://fonts/families/BuilderSans.json",
+            "weight": "Medium",
+            "style": "Normal"
+          }
+        },
+        "AutoButtonColor": true,
+        "LayoutOrder": 5,
+        "Size": {
+          "UDim2": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              32
+            ]
+          ]
+        },
+        "BorderSizePixel": 0
+      },
+      "attributes": {
+        "Background": "Button",
+        "Text": "ButtonText"
+      },
+      "children": [
+        {
+          "className": "UICorner",
+          "properties": {
+            "CornerRadius": {
+              "UDim": [
+                0,
+                6
+              ]
+            }
+          }
+        },
+        {
+          "className": "UIStroke",
+          "properties": {
+            "Thickness": 1,
+            "ApplyStrokeMode": "Border"
+          },
+          "attributes": {
+            "Stroke": "Border"
+          }
+        }
+      ]
+    },
+    {
+      "className": "Frame",
+      "name": "Help",
+      "properties": {
+        "Size": {
+          "UDim2": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        "AutomaticSize": "Y",
+        "LayoutOrder": 6,
+        "BorderSizePixel": 0
+      },
+      "attributes": {
+        "Background": "InputFieldBackground"
+      },
+      "children": [
+        {
+          "className": "UICorner",
+          "properties": {
+            "CornerRadius": {
+              "UDim": [
+                0,
+                8
+              ]
+            }
+          }
+        },
+        {
+          "className": "UIStroke",
+          "properties": {
+            "Thickness": 1,
+            "ApplyStrokeMode": "Border"
+          },
+          "attributes": {
+            "Stroke": "Border"
+          }
+        },
+        {
+          "className": "UIPadding",
+          "properties": {
+            "PaddingTop": {
+              "UDim": [
+                0,
+                10
+              ]
+            },
+            "PaddingBottom": {
+              "UDim": [
+                0,
+                10
+              ]
+            },
+            "PaddingLeft": {
+              "UDim": [
+                0,
+                10
+              ]
+            },
+            "PaddingRight": {
+              "UDim": [
+                0,
+                10
+              ]
+            }
+          }
+        },
+        {
+          "className": "UIListLayout",
+          "properties": {
+            "Padding": {
+              "UDim": [
+                0,
+                6
+              ]
+            },
+            "SortOrder": "LayoutOrder",
+            "FillDirection": "Vertical"
+          }
+        },
+        {
+          "className": "TextLabel",
+          "name": "Heading",
+          "properties": {
+            "Text": "Desktop app",
+            "TextSize": 15,
+            "FontFace": {
+              "Font": {
+                "family": "rbxasset://fonts/families/BuilderSans.json",
+                "weight": "Bold",
+                "style": "Normal"
+              }
+            },
+            "BackgroundTransparency": 1,
+            "TextXAlignment": "Left",
+            "LayoutOrder": 1,
+            "Size": {
+              "UDim2": [
+                [
+                  1,
+                  0
+                ],
+                [
+                  0,
+                  21
+                ]
+              ]
+            }
+          },
+          "attributes": {
+            "Text": "MainText"
+          }
+        },
+        {
+          "className": "TextLabel",
+          "name": "Body",
+          "properties": {
+            "Text": "Studio Presence needs its free Windows app running to reach Discord. Download it, run it, then pair above.",
+            "TextSize": 13,
+            "FontFace": {
+              "Font": {
+                "family": "rbxasset://fonts/families/BuilderSans.json",
+                "weight": "Regular",
+                "style": "Normal"
+              }
+            },
+            "BackgroundTransparency": 1,
+            "TextXAlignment": "Left",
+            "LayoutOrder": 2,
+            "Size": {
+              "UDim2": [
+                [
+                  1,
+                  0
+                ],
+                [
+                  0,
+                  0
+                ]
+              ]
+            },
+            "TextWrapped": true,
+            "AutomaticSize": "Y"
+          },
+          "attributes": {
+            "Text": "DimmedText"
+          }
+        },
+        {
+          "className": "TextBox",
+          "name": "Link",
+          "properties": {
+            "Text": "",
+            "PlaceholderText": "",
+            "TextSize": 14,
+            "FontFace": {
+              "Font": {
+                "family": "rbxasset://fonts/families/BuilderSans.json",
+                "weight": "Regular",
+                "style": "Normal"
+              }
+            },
+            "ClearTextOnFocus": false,
+            "BorderSizePixel": 0,
+            "TextXAlignment": "Left",
+            "Size": {
+              "UDim2": [
+                [
+                  1,
+                  0
+                ],
+                [
+                  0,
+                  28
+                ]
+              ]
+            },
+            "TextEditable": false,
+            "LayoutOrder": 3,
+            "TextTruncate": "AtEnd"
+          },
+          "attributes": {
+            "Background": "MainBackground",
+            "Text": "MainText",
+            "Placeholder": "DimmedText"
+          },
+          "children": [
+            {
+              "className": "UICorner",
+              "properties": {
+                "CornerRadius": {
+                  "UDim": [
+                    0,
+                    6
+                  ]
+                }
+              }
+            },
+            {
+              "className": "UIStroke",
+              "properties": {
+                "Thickness": 1,
+                "ApplyStrokeMode": "Border"
+              },
+              "attributes": {
+                "Stroke": "Border"
+              }
+            },
+            {
+              "className": "UIPadding",
+              "properties": {
+                "PaddingLeft": {
+                  "UDim": [
+                    0,
+                    8
+                  ]
+                },
+                "PaddingRight": {
+                  "UDim": [
+                    0,
+                    8
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "className": "TextLabel",
+          "name": "Trouble",
+          "properties": {
+            "Text": "Stuck on Offline? Check the app is running and the port matches. Asked to allow 127.0.0.1? Allow it: that is the app on your own PC. Nothing in your game is changed.",
+            "TextSize": 13,
+            "FontFace": {
+              "Font": {
+                "family": "rbxasset://fonts/families/BuilderSans.json",
+                "weight": "Regular",
+                "style": "Normal"
+              }
+            },
+            "BackgroundTransparency": 1,
+            "TextXAlignment": "Left",
+            "LayoutOrder": 4,
+            "Size": {
+              "UDim2": [
+                [
+                  1,
+                  0
+                ],
+                [
+                  0,
+                  0
+                ]
+              ]
+            },
+            "TextWrapped": true,
+            "AutomaticSize": "Y"
+          },
+          "attributes": {
+            "Text": "DimmedText"
+          }
+        }
+      ]
+    }
+  ]
+}

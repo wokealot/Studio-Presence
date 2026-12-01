@@ -1,0 +1,8 @@
+target/
+plugin/build/
+plugin/sourcemap.json
+scripts/mock_studio_token.txt
+dist/
+*.rbxl
+*.rbxlx
+*.lock.bak

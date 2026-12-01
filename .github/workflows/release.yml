@@ -1,0 +1,66 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        target: [x86_64-pc-windows-msvc, aarch64-pc-windows-msvc]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: CompeyDev/setup-rokit@v0.1.2
+      - name: Build the Studio plugin
+        run: rojo build plugin/default.project.json -o plugin/build/StudioPresence.rbxm
+      - name: Build the desktop app
+        run: cargo build --release --target ${{ matrix.target }}
+        working-directory: desktop
+      - name: Package
+        shell: pwsh
+        run: |
+          $version = "${{ github.ref_name }}".TrimStart("v")
+          if ($version -notmatch '^\d+\.\d+\.\d+') { $version = "0.0.0" }
+          $arch = if ("${{ matrix.target }}" -like "aarch64*") { "arm64" } else { "x64" }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          $exe = "desktop/target/${{ matrix.target }}/release/StudioPresence.exe"
+          Copy-Item $exe "dist/StudioPresence-$version-windows-$arch-portable.exe"
+          if ($arch -eq "x64") {
+            Copy-Item plugin/build/StudioPresence.rbxm dist/StudioPresence.rbxm
+            & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" /V2 "/DVERSION=$version" "/DEXE=..\$exe" "/DPLUGIN=..\plugin\build\StudioPresence.rbxm" "/DOUT=..\dist\StudioPresence-$version-windows-x64-setup.exe" installer/StudioPresence.nsi
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.target }}
+          path: dist/*
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/')
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        run: cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Release notes
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="$version" '$0 ~ "^## \\[?"v {p=1; next} /^## / && p {exit} p' CHANGELOG.md > notes.md
+          cat docs/RELEASE_FOOTER.md >> notes.md
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          body_path: notes.md
