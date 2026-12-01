@@ -21,7 +21,7 @@ Editing CombatService.luau
 
 ## Why it's nice
 
-- **Tiny and quiet.** A ~790 KB exe (580 KB installer), under 1 MB of private memory in the background, 0% CPU when idle. No Electron, no browser engine, no runtime to install. ([measurements](docs/PERFORMANCE.md))
+- **Tiny and quiet.** A ~820 KB exe (590 KB installer), under 1 MB of private memory in the background, 0% CPU when idle. No Electron, no browser engine, no runtime to install. ([measurements](docs/PERFORMANCE.md))
 - **Private by default.** Nothing is shared until you finish setup and press *Enable*. Privacy mode, per-project rules, aliases and script exclusions are one click away. Your code never leaves Studio.
 - **Feels like VS Code.** Script name, `line:column`, project, elapsed time, script-type icons. Every line is a template you can edit.
 - **Knows what you're doing.** Editing vs. just viewing a script, building, playtesting, running a simulation, command bar, idle.

@@ -12,8 +12,8 @@ Measured on 2026-12-01 for v0.1.0 (sizes updated for v0.1.1). Numbers are only r
 
 | File | Size |
 |---|---|
-| x64 portable exe (includes the Studio plugin) | ~785 KB |
-| ARM64 portable exe | ~745 KB |
+| x64 portable exe (includes the Studio plugin) | ~816 KB |
+| ARM64 portable exe | ~775 KB |
 | x64 installer | ~585 KB |
 | Studio plugin (`.rbxm`) | 20 KB |
 
