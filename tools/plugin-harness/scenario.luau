@@ -5,6 +5,7 @@ local Modules = PluginRoot.Modules
 local SessionManager = require(Modules.SessionManager)
 local ActivityTracker = require(Modules.ActivityTracker)
 local ProjectTracker = require(Modules.ProjectTracker)
+local ScriptTracker = require(Modules.ScriptTracker)
 
 local Statuses = {}
 local function Last()
@@ -65,6 +66,17 @@ for Line = 100, 148 do
 	Run(0.05)
 end
 Run(2)
+local ReadSelection = Doc.GetSelection
+Doc.GetSelection = function()
+	error("selection temporarily unavailable")
+end
+local ReportsBefore = HttpCount
+Run(0.2)
+local Snapshot = ScriptTracker.GetSnapshot()
+Expect(Snapshot.Line == 148 and Snapshot.Column == 24, "a failed poll retains the last valid cursor")
+Expect(HttpCount == ReportsBefore, "a failed poll sends no replacement activity")
+Doc.GetSelection = ReadSelection
+
 local Burst = HttpCount - Before
 Expect(Burst >= 20 and Burst <= 49, `49 cursor moves over 2.5s became {Burst} requests`)
 
