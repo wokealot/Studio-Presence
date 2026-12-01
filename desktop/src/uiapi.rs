@@ -56,7 +56,7 @@ pub fn state(core: &Core) -> Value {
             (json!({ "live": false, "note": format!("Nothing is shown on Discord right now. {}.", reason.describe()) }), false)
         }
     };
-    let showing = matches!(rt.published, Published::Showing(_));
+    let showing = sessions_connected > 0 && matches!(rt.published, Published::Showing(_));
     let hero = if !config.setup_complete {
         ("Setup is not finished", "Open Setup to choose what to share. Nothing is shared until you do.".to_owned(), false)
     } else if !config.enabled {

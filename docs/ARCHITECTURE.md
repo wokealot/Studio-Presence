@@ -26,7 +26,7 @@ Roblox Studio plugin (Luau)  --HTTP 127.0.0.1-->  Desktop app (Rust)  --named pi
 | `uiapi.rs` | The `/ui/v1/*` endpoints the settings window uses: one state snapshot, replace settings, named actions. |
 | `ui/` (binary) | Hidden owner window, tray icon and menu. Starts the settings window on demand. |
 
-**Threads:** the UI thread (message loop, tray), the HTTP thread (blocked in `accept`), the Discord worker (blocked on a condition variable until something changes or a known deadline passes), plus a short-lived update-check thread when asked. Nothing polls.
+**Threads:** the UI thread (message loop, tray), the HTTP thread (blocked in `accept`), the Discord worker (blocked on a condition variable until something changes or a known deadline passes), plus a short-lived update-check thread when asked. On Windows, the tray checks once per second whether Studio is still running while any plugin session is connected.
 
 **Discord worker loop:** resolve the desired activity from current state → connect if needed (backoff 1 s doubling to 60 s) → skip if identical to what Discord shows → wait if within the spacing interval or Discord's 5-per-20-s window → send → sleep until the next event or deadline (session expiry, idle timeout, pause end, retry). Privacy changes are marked urgent and skip the spacing interval (never the hard limit).
 

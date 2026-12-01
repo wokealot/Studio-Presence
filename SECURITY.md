@@ -17,6 +17,8 @@ Privacy mode overrides every template, image, tooltip and button. Changing a pri
 
 Project rules: `private: Commission*` shows only "Working on a private project", `hide: Client*` shows nothing at all, `Anime RPG = Project A` shows an alias, allow-list mode shares only listed projects, and unpublished places can be treated as private. Script exclusions hide matching scripts by name or path. The *View Experience* button only appears for published places shown by name, and is off by default like all buttons.
 
+While a Studio session is connected, the tray checks whether Roblox Studio is still running so it can clear presence on exit. Process information stays on your PC.
+
 ## The local connection
 
 The Studio plugin talks to the app over HTTP on `127.0.0.1` (never `0.0.0.0`). Localhost isn't automatically safe, so:

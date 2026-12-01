@@ -216,6 +216,9 @@ fn route_inner(core: &Core, request: &Request, now: Instant) -> (Response, bool)
         "/v1/session/disconnect" => {
             let body = body!(SessionRequest);
             let removed = state.sessions.remove(&body.session_id);
+            if removed && state.sessions.is_empty() {
+                state.rt.urgent = true;
+            }
             (json(200, &serde_json::json!({ "ok": true })), removed)
         }
         "/v1/playtest" => {

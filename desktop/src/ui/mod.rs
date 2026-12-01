@@ -42,6 +42,7 @@ pub const WM_TRAY: u32 = WM_APP + 1;
 pub const WM_STATE: u32 = WM_APP + 2;
 pub const WM_SHOW: u32 = WM_APP + 4;
 const EVENT_SYSTEM_FOREGROUND: u32 = 3;
+const STUDIO_TIMER: usize = 1;
 
 const OWNER_CLASS: &str = "StudioPresenceOwner";
 
@@ -79,6 +80,7 @@ pub struct Ui {
     tray_icon: Cell<HICON>,
     server: RefCell<Option<ServerHandle>>,
     worker: RefCell<Option<JoinHandle<()>>>,
+    studio_timer: Cell<bool>,
     hook: Cell<HWINEVENTHOOK>,
     taskbar_created: Cell<u32>,
 }
@@ -499,8 +501,36 @@ impl Ui {
         }
     }
 
+    fn sync_studio_timer(&self) {
+        let needed = !self.state().sessions.is_empty();
+        if needed == self.studio_timer.get() {
+            return;
+        }
+        // SAFETY: the owner is this UI's live window and receives WM_TIMER on the tray thread.
+        unsafe {
+            if needed {
+                self.studio_timer.set(SetTimer(self.owner.get(), STUDIO_TIMER, 1_000, None) != 0);
+            } else {
+                KillTimer(self.owner.get(), STUDIO_TIMER);
+                self.studio_timer.set(false);
+            }
+        }
+    }
+
+    fn check_studio_closed(&self) {
+        let mut state = self.state();
+        if state.sessions.is_empty() || platform::studio_running() != Some(false) {
+            return;
+        }
+        state.sessions.clear();
+        state.rt.urgent = true;
+        drop(state);
+        self.core.changed();
+    }
+
     fn state_changed(&self) {
         self.run_pending();
+        self.sync_studio_timer();
         apply_menu_theme(&self.config());
         self.sync_foreground_hook();
         self.update_tray(false);
@@ -538,6 +568,10 @@ unsafe extern "system" fn owner_proc(window: HWND, message: u32, wparam: WPARAM,
         WM_STATE => {
             NOTIFY_PENDING.store(false, Ordering::SeqCst);
             ui.state_changed();
+            0
+        }
+        WM_TIMER if wparam == STUDIO_TIMER => {
+            ui.check_studio_closed();
             0
         }
         WM_SHOW => {
@@ -623,6 +657,7 @@ pub fn run() {
         tray_icon: Cell::new(null_mut()),
         server: RefCell::new(None),
         worker: RefCell::new(None),
+        studio_timer: Cell::new(false),
         hook: Cell::new(null_mut()),
         taskbar_created: Cell::new(0),
     }));
