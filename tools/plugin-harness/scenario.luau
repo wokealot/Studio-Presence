@@ -132,7 +132,22 @@ Editor.TextDocumentDidChange:Fire(Bar, {})
 Run(2)
 Expect(Last().Activity == "Using the command bar", "command bar use is detected")
 
+local RejectedAt
+local RetriedAt
+HttpOverride = function(Request)
+	if not string.find(Request.Url, "/v1/session/heartbeat", 1, true) then
+		return nil
+	end
+	if not RejectedAt then
+		RejectedAt = os.clock()
+		return { StatusCode = 429, Body = "{}", Success = false }
+	end
+	RetriedAt = RetriedAt or os.clock()
+	return nil
+end
 Run(200)
+HttpOverride = nil
+Expect(RetriedAt and RetriedAt - RejectedAt < 2, "a rejected heartbeat retries before the normal interval")
 Expect(Last().Activity == "Working in Studio", `activity decays to the generic state when idle: {Last().Activity}`)
 Expect(Last().Companion == "Connected", "heartbeats keep the session alive over 200 seconds")
 

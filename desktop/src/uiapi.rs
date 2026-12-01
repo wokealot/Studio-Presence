@@ -27,34 +27,6 @@ pub fn state(core: &Core) -> Value {
     state_with_windows(core, platform::studio_window_titles())
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn lists_open_windows_even_before_the_plugin_connects() {
-        let core = Core::new(crate::config::Paths::in_dir(&std::env::temp_dir()), Config::default(), None);
-        let now = Instant::now();
-        core.lock().sessions.connect(
-            "first".into(),
-            crate::protocol::PlaceInfo { place_name: Some("Arena".into()), ..Default::default() },
-            "0.2.3".into(),
-            Default::default(),
-            now,
-            unix_now(),
-        );
-        let titles = ["Arena - Roblox Studio", "Other - Roblox Studio", "Third - Roblox Studio"];
-        let state = state_with_windows(&core, titles.into_iter().map(str::to_owned).collect());
-        let sessions = state["sessions"].as_array().unwrap();
-        assert_eq!(sessions.len(), 3);
-        assert_eq!(sessions[0]["id"], "first");
-        assert_eq!(sessions[0]["connected"], true);
-        assert_eq!(sessions[1]["name"], "Other");
-        assert_eq!(sessions[2]["name"], "Third");
-        assert_eq!(sessions[2]["connected"], false);
-    }
-}
-
 fn state_with_windows(core: &Core, studio_windows: Vec<String>) -> Value {
     let startup = platform::startup_enabled();
     let discord_running = platform::discord_available();
@@ -419,4 +391,32 @@ pub fn action(core: &Core, request: &Value) -> Result<(), String> {
         _ => return Err(format!("unknown action {name}")),
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lists_open_windows_even_before_the_plugin_connects() {
+        let core = Core::new(crate::config::Paths::in_dir(&std::env::temp_dir()), Config::default(), None);
+        let now = Instant::now();
+        core.lock().sessions.connect(
+            "first".into(),
+            crate::protocol::PlaceInfo { place_name: Some("Arena".into()), ..Default::default() },
+            "0.2.3".into(),
+            Default::default(),
+            now,
+            unix_now(),
+        );
+        let titles = ["Arena - Roblox Studio", "Other - Roblox Studio", "Third - Roblox Studio"];
+        let state = state_with_windows(&core, titles.into_iter().map(str::to_owned).collect());
+        let sessions = state["sessions"].as_array().unwrap();
+        assert_eq!(sessions.len(), 3);
+        assert_eq!(sessions[0]["id"], "first");
+        assert_eq!(sessions[0]["connected"], true);
+        assert_eq!(sessions[1]["name"], "Other");
+        assert_eq!(sessions[2]["name"], "Third");
+        assert_eq!(sessions[2]["connected"], false);
+    }
 }

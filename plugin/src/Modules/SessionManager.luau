@@ -274,15 +274,22 @@ local function Start(Plugin : Plugin, OnStatus : (Status : Status) -> (), Rebuil
 
 			return Wait
 		end
-		if Result.Status == 429 then
+		if Result.Status == 429 or Result.Status >= 500 then
 			Dirty = true
 			PlaceDirty = PlaceDirty or IncludePlace
-			RetryActivityAt = os.clock() + 0.25
+			local Delay = if Result.Status == 429 then 0.25 else Config.RetryMin
+			RetryActivityAt = os.clock() + Delay
 
-			return 0.25
+			return Delay
 		end
 
 		RetryActivityAt = -math.huge
+		if Result.Status ~= 200 then
+			Emit("Connected", Result.Message)
+
+			return 0
+		end
+
 		LastContact = os.clock()
 		ApplySync(Result.Body)
 		Emit("Connected", "")
@@ -294,6 +301,14 @@ local function Start(Plugin : Plugin, OnStatus : (Status : Status) -> (), Rebuil
 		local Result, Wait = Send("/v1/session/heartbeat", { session_id = SessionId })
 		if Wait then
 			return Wait
+		end
+
+		if Result.Status == 429 or Result.Status >= 500 then
+			return Config.RetryMin
+		end
+
+		if Result.Status ~= 200 then
+			return Offline(Result)
 		end
 
 		LastContact = os.clock()
