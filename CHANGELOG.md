@@ -2,6 +2,11 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 0.2.5
+
+- Show when a Studio window needs to be selected instead of saying Discord is unavailable.
+- Show live sharing once Discord acknowledges the activity.
+
 ## 0.2.4
 
 - Show background and minimized Studio windows in Sessions.
