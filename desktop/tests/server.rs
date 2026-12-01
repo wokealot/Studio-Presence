@@ -10,6 +10,22 @@ use studio_presence::http::{Request, MAX_BODY_BYTES};
 use studio_presence::server;
 
 #[test]
+fn disconnecting_the_last_studio_window_requests_an_urgent_clear() {
+    let core = core_with(sharing_config(), "disconnect");
+    let token = pair(&core);
+    let first = connect(&core, &token, "First", 1);
+    let last = connect(&core, &token, "Last", 2);
+    core.lock().rt.urgent = false;
+
+    assert_eq!(call(&core, "POST", "/v1/session/disconnect", Some(&token), json!({ "session_id": first })).0, 200);
+    assert!(!core.lock().rt.urgent);
+    assert_eq!(call(&core, "POST", "/v1/session/disconnect", Some(&token), json!({ "session_id": last })).0, 200);
+    let state = core.lock();
+    assert!(state.sessions.is_empty());
+    assert!(state.rt.urgent);
+}
+
+#[test]
 fn health_needs_no_authentication_and_reveals_little() {
     let core = core_with(sharing_config(), "health");
     let (status, body) = call(&core, "GET", "/v1/health", None, json!(null));

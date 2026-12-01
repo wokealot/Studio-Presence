@@ -167,7 +167,6 @@ export component AppWindow inherits Window {
                 set-startup(value) => { root.toggled("startup", value); }
                 set-privacy(value) => { root.toggled("privacy.privacy_mode", value); }
                 show-sessions => { root.navigate("sessions"); }
-                show-code => { root.clicked("pair"); }
                 open-discord => { root.navigate("presence"); }
             }
             if root.page != "home": SettingsPage {

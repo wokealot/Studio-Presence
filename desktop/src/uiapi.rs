@@ -56,7 +56,7 @@ pub fn state(core: &Core) -> Value {
             (json!({ "live": false, "note": format!("Nothing is shown on Discord right now. {}.", reason.describe()) }), false)
         }
     };
-    let showing = matches!(rt.published, Published::Showing(_));
+    let showing = sessions_connected > 0 && matches!(rt.published, Published::Showing(_));
     let hero = if !config.setup_complete {
         ("Setup is not finished", "Open Setup to choose what to share. Nothing is shared until you do.".to_owned(), false)
     } else if !config.enabled {
@@ -66,7 +66,7 @@ pub fn state(core: &Core) -> Value {
     } else if showing {
         ("Rich Presence is enabled", "Your Roblox Studio activity is being shown on Discord.".to_owned(), true)
     } else if !paired {
-        ("Pair the Studio plugin", "Use Show code below, then enter the code in Studio.".to_owned(), true)
+        ("Waiting for Studio", "Install the bundled plugin from Setup or About, then restart Roblox Studio.".to_owned(), true)
     } else if sessions_connected > 0 && rt.discord == DiscordStatus::NotRunning {
         ("Waiting for Discord", "Start the Discord desktop app and your presence will appear.".to_owned(), true)
     } else if rt.discord == DiscordStatus::InvalidApplicationId {
@@ -85,7 +85,7 @@ pub fn state(core: &Core) -> Value {
         (other, _) => (other.describe(), BAD),
     };
     let studio = match (paired, sessions_connected) {
-        (false, _) => ("Plugin not paired yet".to_owned(), WARN),
+        (false, _) => ("Waiting for the plugin".to_owned(), WARN),
         (true, 0) => ("Waiting for Studio".to_owned(), MUTED),
         (true, 1) => ("Connected".to_owned(), GOOD),
         (true, count) => (format!("{count} windows connected"), GOOD),

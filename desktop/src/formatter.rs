@@ -11,6 +11,7 @@ pub const PLACEHOLDERS: &[(&str, &str)] = &[
     ("place", "Place name from the Studio title bar"),
     ("script", "Script name with the chosen extension"),
     ("script_name", "Script name without an extension"),
+    ("script_location", "Script name followed by the visible cursor position"),
     ("script_type", "Script, LocalScript or ModuleScript"),
     ("script_path", "Location of the script in the hierarchy"),
     ("extension", "The chosen file extension"),

@@ -28,9 +28,9 @@ check() { if eval "$2"; then echo "ok - $1"; else echo "FAIL - $1"; fail=1; fi; 
 privacy_bodies="$(sed -n '/MARK privacy-on/,/MARK privacy-off/p' "$WORK/harness.log" | grep 'session/activity' || true)"
 check "activity sent while privacy mode was on carried no names" '! grep -q "CombatService" <<<"$privacy_bodies"'
 check "no request ever carried source code" '! grep -q "local Line" "$WORK/harness.log"'
-check "Discord showed the editing presence" 'grep -q "Editing CombatService.luau" "$WORK/discord.log"'
-check "Discord showed the cursor as line:column" 'grep -q "148:24 | Anime RPG (published)" "$WORK/discord.log"'
-check "unicode column counted characters, not bytes" 'grep -q "\"10:10 " "$WORK/discord.log"'
+check "Discord showed the editing presence" 'grep -q "Working on CombatService.luau" "$WORK/discord.log"'
+check "Discord showed the cursor as line:column" 'grep -q "CombatService.luau:148:24" "$WORK/discord.log"'
+check "unicode column counted characters, not bytes" 'grep -q "\"state\": \"Working on CombatService.luau:10:10" "$WORK/discord.log"'
 check "Discord showed a private presence while privacy mode was on" 'grep -q "\"Working on a private project\"\|\"Working in Studio\"" "$WORK/discord.log"'
 check "the presence was cleared when the plugin unloaded" 'tail -n 3 "$WORK/discord.log" | grep -q "cleared"'
 echo "--- Discord received $(grep -c '^activity' "$WORK/discord.log") updates"

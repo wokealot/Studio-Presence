@@ -7,10 +7,15 @@ use std::os::windows::io::AsRawHandle;
 use std::ptr::{null, null_mut};
 use std::time::{Duration, Instant};
 
-use windows_sys::Win32::Foundation::{CloseHandle, LocalFree, ERROR_SUCCESS, FILETIME, HWND, MAX_PATH};
+use windows_sys::Win32::Foundation::{
+    CloseHandle, GetLastError, LocalFree, ERROR_NO_MORE_FILES, ERROR_SUCCESS, FILETIME, HWND, INVALID_HANDLE_VALUE, MAX_PATH,
+};
 use windows_sys::Win32::Networking::WinHttp::*;
 use windows_sys::Win32::Security::Cryptography::{
     BCryptGenRandom, CryptProtectData, CryptUnprotectData, BCRYPT_USE_SYSTEM_PREFERRED_RNG, CRYPTPROTECT_UI_FORBIDDEN, CRYPT_INTEGER_BLOB,
+};
+use windows_sys::Win32::System::Diagnostics::ToolHelp::{
+    CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
 };
 use windows_sys::Win32::System::Pipes::PeekNamedPipe;
 use windows_sys::Win32::System::ProcessStatus::{K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS, PROCESS_MEMORY_COUNTERS_EX};
@@ -89,6 +94,31 @@ pub fn system_idle() -> Option<Duration> {
     // SAFETY: GetTickCount has no preconditions.
     let now = unsafe { GetTickCount() };
     Some(Duration::from_millis(u64::from(now.wrapping_sub(info.dwTime))))
+}
+
+/// Checks whether Windows still has a Roblox Studio process. A failed lookup leaves
+/// session expiry to the plugin heartbeat.
+pub fn studio_running() -> Option<bool> {
+    // SAFETY: these calls use a process snapshot and a correctly sized entry; the
+    // snapshot handle, when valid, is closed on every path.
+    unsafe {
+        let snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        if snapshot == INVALID_HANDLE_VALUE {
+            return None;
+        }
+        let mut entry = PROCESSENTRY32W { dwSize: size_of::<PROCESSENTRY32W>() as u32, ..std::mem::zeroed() };
+        let mut found = Process32FirstW(snapshot, &mut entry);
+        while found != 0 {
+            if from_wide(&entry.szExeFile).eq_ignore_ascii_case(brand::STUDIO_PROCESS_NAME) {
+                CloseHandle(snapshot);
+                return Some(true);
+            }
+            found = Process32NextW(snapshot, &mut entry);
+        }
+        let complete = GetLastError() == ERROR_NO_MORE_FILES;
+        CloseHandle(snapshot);
+        complete.then_some(false)
+    }
 }
 
 /// Reports whether the focused window belongs to Roblox Studio. Only the

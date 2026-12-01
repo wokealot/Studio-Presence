@@ -2,6 +2,14 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 0.2.3
+
+- Keep cursor positions through temporary Studio read failures.
+- Give script and place changes priority when Discord is busy.
+- Clear presence sooner when Roblox Studio closes.
+- Match the VS Code-style layout and show when no script is open.
+- Simplify setup and settings. Manual pairing is in Advanced.
+
 ## 0.2.2
 
 - Faster script, place and cursor updates in Discord.

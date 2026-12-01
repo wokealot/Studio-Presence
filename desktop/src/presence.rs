@@ -451,6 +451,13 @@ fn shown_activity(config: &Config, session: &Session, kind: Kind, alias: Option<
         }
     }
 
+    let script_location = fields.get("script").map(|name| match (fields.get("line"), fields.get("column")) {
+        (Some(line), Some(column)) => format!("{name}:{line}:{column}"),
+        (Some(line), None) => format!("{name}:{line}"),
+        _ => name.to_owned(),
+    });
+    fields.set("script_location", script_location);
+
     let slot = match kind {
         Kind::Idle => TemplateSlot::Idle,
         _ if !config.presence.auto_switch_templates => TemplateSlot::Studio,

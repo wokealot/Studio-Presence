@@ -54,9 +54,7 @@ end
 
 local function ReadCursor(Document : ScriptDocument)
 	local Ok, CursorLine, Character = pcall(Document.GetSelection, Document)
-	if not Ok or type(CursorLine) ~= "number" or type(Character) ~= "number" then
-		Line, Column = nil, nil
-
+	if not Ok or type(CursorLine) ~= "number" or type(Character) ~= "number" or CursorLine < 1 or Character < 1 then
 		return
 	end
 
@@ -123,6 +121,10 @@ local function Start(OnChanged : (Active : boolean) -> ()): Trove.Trove
 		if Document then
 			ReadCursor(Document)
 			Bound:Connect(Document.SelectionChanged, function(CursorLine : number, Character : number)
+				if ActiveDocument ~= Document or CursorLine < 1 or Character < 1 then
+					return
+				end
+
 				Line = CursorLine
 				Column = ToColumn(Document, CursorLine, Character)
 				OnChanged(true)

@@ -221,7 +221,6 @@ impl App {
             Extension::None => "",
         };
         let script = view["script"].as_str();
-        let code = state["pairing"]["code"].as_str().filter(|code| code.len() == 6);
         window.set_dashboard(Dashboard {
             hero_title: text(&state["hero"]["title"]),
             hero_detail: text(&state["hero"]["detail"]),
@@ -244,8 +243,6 @@ impl App {
             session_time: view["started"].as_u64().map(|started| clock(now.saturating_sub(started)).into()).unwrap_or_default(),
             startup: state["startup"].as_bool().unwrap_or(false),
             privacy: config.privacy.privacy_mode,
-            paired: state["paired"].as_bool().unwrap_or(false),
-            pairing_code: code.map(|code| format!("{} {}", &code[..3], &code[3..]).into()).unwrap_or_default(),
             notice: text(&state["notice"]),
         });
 

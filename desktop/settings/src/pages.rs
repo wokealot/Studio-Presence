@@ -6,7 +6,6 @@ use studio_presence::brand;
 use studio_presence::config::*;
 use studio_presence::formatter::PLACEHOLDERS;
 use studio_presence::privacy::{format_project_rules, parse_project_rules};
-use studio_presence::protocol::{PROTOCOL_MAX, PROTOCOL_MIN};
 
 pub const TOGGLE: i32 = 0;
 pub const CHOICE: i32 = 1;
@@ -200,7 +199,7 @@ fn setup(c: &Config, state: &Value) -> Page {
     p.section("3 \u{b7} Install the Studio plugin");
     p.button(
         "Studio Presence plugin",
-        "Copies the plugin into Roblox Studio's plugins folder. Restart Studio afterwards; a Studio Presence button appears in the Plugins tab.",
+        "Restart Roblox Studio after installing. The bundled plugin connects automatically.",
         "Install plugin",
         send("install_plugin"),
     );
@@ -209,12 +208,10 @@ fn setup(c: &Config, state: &Value) -> Page {
     } else {
         p.value("Plugin", "Not installed yet", WARN);
     }
-    p.section("4 \u{b7} Pair it with this app");
-    pairing_rows(&mut p, state);
-    p.section("5 \u{b7} Pick a style");
+    p.section("4 \u{b7} Pick a style");
     preset_row(&mut p, c, "You can edit every line later on the Presence page.");
     p.push(Item { kind: PREVIEW, ..Item::default() }, None);
-    p.section("6 \u{b7} Privacy");
+    p.section("5 \u{b7} Privacy");
     tog!(p, c, "Show project name", "", visibility.project);
     tog!(p, c, "Show script names", "", visibility.script_name);
     tog!(
@@ -224,7 +221,7 @@ fn setup(c: &Config, state: &Value) -> Page {
         "Shows \u{201c}Working on a private project\u{201d} for places that are not published.",
         privacy.hide_unpublished
     );
-    p.section("7 \u{b7} Turn it on");
+    p.section("6 \u{b7} Turn it on");
     p.note("Nothing has been shared so far. Sharing starts only when you press the button below, and you can pause or stop it at any time from the tray icon.");
     p.push(
         Item {
@@ -422,7 +419,7 @@ fn sessions(c: &Config, state: &Value) -> Page {
     pick!(p, c, "Show the session that is", "Studio does not tell plugins which window they run in, so \u{201c}Foreground\u{201d} matches the window title against place names and falls back to the most recently active one.", SessionMode, sessions.mode);
     let list = state["sessions"].as_array().cloned().unwrap_or_default();
     if list.is_empty() {
-        p.note("No Studio window is connected. Open a place in Studio with the plugin installed and paired.");
+        p.note("No Studio window is connected. Open a place in Studio with the bundled plugin installed.");
     }
     for session in list {
         let id = session["id"].as_str().unwrap_or_default().to_owned();
@@ -502,14 +499,6 @@ fn general(c: &Config, state: &Value) -> Page {
         "When off, presence stays visible while you use other apps.",
         idle.hide_when_unfocused
     );
-    p.note("Three different things: Studio inactivity means the plugin saw no edits, selections or script activity. Windows inactivity means no keyboard or mouse input at all, read from a single counter Windows keeps. Studio losing focus means another window is in front. No keys or mouse movements are recorded, and only the focused window is ever looked at, to see whether it is Studio.");
-    p.section("Connection");
-    p.text(TEXT, "Local port", "1024\u{2013}65535. Set the same port in the Studio plugin panel.", c.general.port.to_string(), |c, v| {
-        if let Ok(port) = v.trim().parse::<u16>() {
-            c.general.port = port;
-        }
-    });
-    p.button("Apply port", "Restarts the local connection on the port above.", "Restart", send("restart_server"));
     p.section("Updates");
     tog!(p, c, "Check for updates when the app starts", "Contacts GitHub once per start.", general.check_updates_on_start);
     p.button("Updates", "", "Check now", send("check_updates"));
@@ -530,7 +519,6 @@ fn general(c: &Config, state: &Value) -> Page {
     p.section("Settings");
     p.button("Export settings", "Saves everything except the pairing secret.", "Export", send("export"));
     p.button("Import settings", "Importing never turns sharing on by itself.", "Import", send("import"));
-    p.button("General settings", "", "Reset section", Act::Send(json!({ "action": "reset_section", "name": "general" })));
     p.button(
         "All settings",
         "Returns every page to its defaults and turns sharing off until you enable it again.",
@@ -543,16 +531,11 @@ fn general(c: &Config, state: &Value) -> Page {
     p
 }
 
-fn advanced(state: &Value) -> Page {
+fn advanced(c: &Config, state: &Value) -> Page {
     let mut p = Page::new("Advanced", "Diagnostics and repair.");
     p.section("Status");
     p.value("App version", brand::APP_VERSION, 0);
     p.value("Plugin version", state["plugin_version"].as_str().unwrap_or("Unknown until Studio connects"), 0);
-    p.value(
-        "Protocol version",
-        if PROTOCOL_MIN == PROTOCOL_MAX { PROTOCOL_MAX.to_string() } else { format!("{PROTOCOL_MIN}\u{2013}{PROTOCOL_MAX}") },
-        0,
-    );
     p.value("Local server", text_of(state, &["server"]), if state["server_ok"].as_bool().unwrap_or(false) { GOOD } else { BAD });
     p.value("Discord", text_of(state, &["discord", "text"]), tone_of(state, "discord"));
     p.value("Last update sent", ago(state["last_update"].as_u64()), 0);
@@ -560,16 +543,15 @@ fn advanced(state: &Value) -> Page {
         Some(error) => p.value("Last error", error, WARN),
         None => p.value("Last error", "None", MUTED),
     }
-    match (state["memory"]["private_mb"].as_f64(), state["memory"]["working_set_mb"].as_f64()) {
-        (Some(private), Some(working)) => {
-            p.value("Tray app memory", format!("{private:.1} MB private \u{b7} {working:.1} MB working set"), 0)
-        }
-        _ => p.value("Tray app memory", "Not available", MUTED),
-    }
-    p.note("That is the part that keeps running in the tray. This window is a separate program and uses more while it is open; closing it frees all of it.");
     p.section("Repair");
     p.button("Discord connection", "", "Reconnect", send("reconnect"));
-    p.button("Local connection", "Restarts the server the Studio plugin talks to.", "Restart", send("restart_server"));
+    p.section("Connection");
+    p.text(TEXT, "Local port", "1024\u{2013}65535. Set the same port in the Studio plugin panel.", c.general.port.to_string(), |c, v| {
+        if let Ok(port) = v.trim().parse::<u16>() {
+            c.general.port = port;
+        }
+    });
+    p.button("Apply port", "Restarts the local connection on the port above.", "Restart", send("restart_server"));
     p.button(
         "Clear presence",
         "Removes your presence now by pausing sharing until you resume.",
@@ -578,11 +560,14 @@ fn advanced(state: &Value) -> Page {
     );
     p.button(
         "Pairing",
-        "Forgets the paired plugin. You will need to pair again.",
+        "Disconnects all Studio windows and revokes the current plugin credential.",
         "Reset pairing",
-        Act::Confirm(json!({ "action": "reset_pairing" }), "The Studio plugin is forgotten and has to be paired again with a new code."),
+        Act::Confirm(
+            json!({ "action": "reset_pairing" }),
+            "Reinstall the bundled plugin to reconnect, or use a new code for the standalone plugin.",
+        ),
     );
-    p.section("Pairing");
+    p.section("Manual pairing");
     pairing_rows(&mut p, state);
     p.section("Support");
     p.button("Logs", "Logs hold connection events and error codes, never project or script names.", "Open folder", open("logs"));
@@ -613,7 +598,7 @@ pub fn build(page: &str, config: &Config, state: &Value) -> Page {
         "sessions" => sessions(config, state),
         "appearance" => appearance(config),
         "general" => general(config, state),
-        "advanced" => advanced(state),
+        "advanced" => advanced(config, state),
         _ => about(state),
     }
 }
