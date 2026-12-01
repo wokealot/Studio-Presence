@@ -212,6 +212,20 @@ choice_enum!(Accent {
     Rose => "Rose",
 });
 
+impl Accent {
+    /// The accent as 0xRRGGBB.
+    pub fn rgb(self) -> u32 {
+        match self {
+            Accent::Blue => 0x1F7BFF,
+            Accent::Violet => 0x8B5CF6,
+            Accent::Teal => 0x14B8A6,
+            Accent::Green => 0x22A55B,
+            Accent::Amber => 0xD98A0B,
+            Accent::Rose => 0xE8476B,
+        }
+    }
+}
+
 choice_enum!(Density {
     Comfortable => "Comfortable",
     Compact => "Compact",

@@ -23,7 +23,8 @@ Roblox Studio plugin (Luau)  --HTTP 127.0.0.1-->  Desktop app (Rust)  --named pi
 | `config.rs` | Settings: defaults, validation, migration, atomic writes, corruption recovery. |
 | `app.rs` | Shared state behind a mutex, condition-variable wakeups, settings changes. |
 | `platform/` | All OS calls (Windows: DPAPI, BCrypt RNG, named pipes, registry, WinHTTP, foreground window). |
-| `ui/` (binary) | Win32 window, tray, pages. Software-drawn anti-aliased shapes and icons, ClearType text. |
+| `uiapi.rs` | The `/ui/v1/*` endpoints the settings window uses: one state snapshot, replace settings, named actions. |
+| `ui/` (binary) | Hidden owner window, tray icon and menu. Starts the settings window on demand. |
 
 **Threads:** the UI thread (message loop, tray), the HTTP thread (blocked in `accept`), the Discord worker (blocked on a condition variable until something changes or a known deadline passes), plus a short-lived update-check thread when asked. Nothing polls.
 
@@ -65,3 +66,19 @@ All requests: `POST`, `Content-Type: application/json`, `Host: 127.0.0.1:<port>`
 Errors are `{error, message}` with 400 (bad JSON / payload), 401 (not paired), 403 (origin/host/wrong code), 404 (unknown session), 409 (pairing not active / setup required), 413, 415, 426 (protocol version), 429.
 
 New optional fields can be added within v1. Breaking changes raise `PROTOCOL_MAX`; the app keeps accepting older versions in `PROTOCOL_MIN..=PROTOCOL_MAX` and tells the user which side to update otherwise.
+
+## Settings window
+
+`desktop/settings` builds `StudioPresenceSettings.exe`, a separate program written with [Slint](https://slint.dev). The interface is declared in `ui/theme.slint` (colours, spacing), `ui/widgets.slint` (toggle, button, dropdown, text field, cards, the presence preview), `ui/pages.slint` (the Home dashboard and the generic settings page) and `ui/app.slint` (window, sidebar, dialogs). `src/pages.rs` lists what each page contains and binds every row to a setting or an action.
+
+The tray app starts it when you choose *Open* and it exits when its window closes, so none of the UI toolkit stays in memory. If it's already open, the tray app just asks it to come to the front.
+
+They talk over the same loopback server the plugin uses, on separate endpoints:
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /ui/v1/state` | Everything the window shows, as one JSON document (polled twice a second while the window is open). |
+| `POST /ui/v1/config` | Replace the settings. Validated the same way as the settings file. |
+| `POST /ui/v1/action` | Named actions: pair, pause, resume, reconnect, install the plugin, export, and so on. |
+
+These need their own token. The tray app makes a fresh 256-bit token each time it starts and writes it, with the port, to `ui.bin` in `%LOCALAPPDATA%\StudioPresence`, protected with DPAPI for your Windows account. The plugin's token doesn't work on `/ui/` and the settings token doesn't work on the plugin's endpoints. Things that need the tray app's main thread (file dialogs, the clipboard, restarting the server) are queued and run there.

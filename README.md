@@ -1,16 +1,13 @@
 <p align="center"><img src="assets/brand/app-icon.png" width="96" alt=""></p>
 
 <h1 align="center">Studio Presence</h1>
-<p align="center">Show what you're building in Roblox Studio on your Discord profile, the way VS Code's Rich Presence does.</p>
+<p align="center">Discord Rich Presence for Roblox Studio. Like the VS Code one, but for Studio.</p>
 
 <p align="center">
-  <a href="https://github.com/wokealot/Studio-Presence/releases/latest"><b>Download for Windows</b></a> ·
-  <a href="docs/INSTALL.md">Install guide</a> ·
-  <a href="SECURITY.md">Privacy &amp; security</a> ·
-  <a href="docs/PERFORMANCE.md">Benchmarks</a>
+  <a href="https://github.com/wokealot/Studio-Presence/releases/latest"><b>Download for Windows</b></a>
 </p>
 
-![Home page](docs/images/home.png)
+![Studio Presence](docs/images/home.png)
 
 ```
 Playing Roblox Studio
@@ -19,70 +16,54 @@ Editing CombatService.luau
 01:24:36 elapsed
 ```
 
-## Why it's nice
+## Why use it
 
-- **Tiny and quiet.** A ~820 KB exe (590 KB installer), under 1 MB of private memory in the background, 0% CPU when idle. No Electron, no browser engine, no runtime to install. ([measurements](docs/PERFORMANCE.md))
-- **Private by default.** Nothing is shared until you finish setup and press *Enable*. Privacy mode, per-project rules, aliases and script exclusions are one click away. Your code never leaves Studio.
-- **Feels like VS Code.** Script name, `line:column`, project, elapsed time, script-type icons. Every line is a template you can edit.
-- **Knows what you're doing.** Editing vs. just viewing a script, building, playtesting, running a simulation, command bar, idle.
-- **Handles real life.** Several Studio windows at once, Discord restarting, sleep/resume, Studio crashing.
+- **Shows what you're actually doing.** The script you're in, `line:column`, the project, how long you've been at it. Also building, playtesting and idle.
+- **Light.** The part that stays running is a tray app using under 1 MB of memory and 0% CPU when idle. No Electron.
+- **Private.** Nothing is shared until you turn it on. Hide project or script names, rename projects, or flip on privacy mode. Your code is never read.
+- **Yours to style.** Every line is a template you can edit, or just pick a preset.
+- **Works with several Studio windows** open at once.
 
-## Install (2 minutes)
+## Install
 
-1. Download **`StudioPresence-…-setup.exe`** from [Releases](https://github.com/wokealot/Studio-Presence/releases/latest) and run it. No admin rights needed. Keep **Roblox Studio plugin** ticked. *(Prefer no installer? Grab the `-portable.exe` and use **Setup → Install plugin** inside the app.)*
-2. Restart Roblox Studio. A **Studio Presence** button appears in the **Plugins** tab.
-3. In the app press **Show code**, type the 6 digits into the Studio panel, press **Pair**.
-4. Pick a style, choose what to share, press **Enable Rich Presence**. Done.
+1. Download the `setup.exe` from [Releases](https://github.com/wokealot/Studio-Presence/releases/latest) and run it. Leave **Roblox Studio plugin** ticked.
+2. Restart Roblox Studio. There's now a **Studio Presence** button in the **Plugins** tab.
+3. In the app press **Show code** and type the 6 digits into the Studio panel.
+4. Press **Enable Rich Presence**.
 
-Full walkthrough and troubleshooting: [docs/INSTALL.md](docs/INSTALL.md).
+Don't want an installer? Get the `portable.zip`, unzip it anywhere and use **Install plugin** inside the app.
 
-## What's shown, and what isn't
+Stuck? See the [install guide](docs/INSTALL.md).
 
-| Can be shown (each one can be switched off) | Never read or sent |
+## What gets shared
+
+| Can be shown (all optional) | Never read or sent |
 |---|---|
-| Place / project name (or an alias) | Script source, selected text |
-| Script name, type, location in the hierarchy | Clipboard, command bar contents |
-| Cursor `line:column`, total lines, % through | Roblox cookies, account details |
-| Activity: editing, viewing, building, playtesting, idle | Discord tokens, passwords, file paths |
-| Elapsed time, optional link buttons | Any telemetry or analytics (there is none) |
+| Project / place name | Your code |
+| Script name and type | Clipboard, command bar input |
+| Cursor `line:column` | Roblox account or cookies |
+| Activity and elapsed time | Discord tokens, file paths |
 
-How the local connection is secured: [SECURITY.md](SECURITY.md).
+No telemetry. Details in [SECURITY.md](SECURITY.md).
 
-## Templates
+## Build it yourself
 
-Each activity has its own two lines. Placeholders with no value disappear along with their separator, so you never see `nil` or `{script}`.
-
-```
-{project} {place} {script} {script_name} {script_type} {script_path} {extension}
-{language} {line} {column} {total_lines} {line_percentage} {activity} {mode}
-{container} {published_status}
-```
-
-Presets: **VS Code Style**, **Developer**, **Detailed**, **Minimal**, **Privacy Focused**, **Custom**. Hidden details stay hidden even if you type their placeholder.
-
-## Building from source
-
-Requirements: Rust (stable) and [Rojo](https://rojo.space) (or `rokit install`).
+Needs Rust and [Rojo](https://rojo.space).
 
 ```powershell
-rojo build plugin/default.project.json -o plugin/build/StudioPresence.rbxm   # bundled into the app
+rojo build plugin/default.project.json -o plugin/build/StudioPresence.rbxm
 cd desktop
-cargo build --release                # desktop/target/release/StudioPresence.exe
-cargo test                           # 69 tests, no Discord or Studio needed
+cargo build --release --workspace
 ```
 
-On Linux, `scripts/test-plugin.sh` runs the real plugin Luau code against the real companion and a mock Discord. More in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+That gives you `StudioPresence.exe` (the tray app) and `StudioPresenceSettings.exe` (the settings window, made with [Slint](https://slint.dev)).
 
-## Docs
+## More
 
-- [Install & troubleshooting](docs/INSTALL.md)
-- [Privacy & security model](SECURITY.md)
-- [Performance measurements](docs/PERFORMANCE.md)
-- [Architecture & protocol](docs/ARCHITECTURE.md)
-- [Development & testing](docs/DEVELOPMENT.md)
-- [Publishing a release / Discord app setup](docs/PUBLISHING.md)
-- [Known limitations](docs/LIMITATIONS.md)
+[Install guide](docs/INSTALL.md) · [Security](SECURITY.md) · [Performance](docs/PERFORMANCE.md) · [Architecture](docs/ARCHITECTURE.md) · [Development](docs/DEVELOPMENT.md) · [Limitations](docs/LIMITATIONS.md)
 
-## License
+## Credits
 
-[MIT](LICENSE). Studio Presence is an unofficial community project. It is not affiliated with, endorsed by, or sponsored by Roblox Corporation or Discord Inc. Roblox and Roblox Studio are trademarks of Roblox Corporation; Discord is a trademark of Discord Inc.
+Settings window made with [Slint](https://slint.dev). Icons by [Lucide](https://lucide.dev). Font is [Inter](https://rsms.me/inter/). Inspired by VSCord.
+
+[MIT](LICENSE). Not affiliated with Roblox or Discord.

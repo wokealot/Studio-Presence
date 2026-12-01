@@ -64,7 +64,13 @@ pub fn route(core: &Core, request: &Request, now: Instant) -> Response {
 
 fn route_inner(core: &Core, request: &Request, now: Instant) -> (Response, bool) {
     let mut state = core.lock();
-    if !state.limiter.allow(now) {
+    // The settings window polls while it is open, so its authenticated requests
+    // are not counted against the plugin's rate limit.
+    let from_ui = request.path.starts_with("/ui/v1/")
+        && request.header("origin").is_none()
+        && host_is_loopback(request)
+        && authorized(request, state.ui_token.as_deref());
+    if !from_ui && !state.limiter.allow(now) {
         return (error(429, "rate_limited", "Too many requests."), false);
     }
     // Browsers attach Origin to cross-site requests; the Studio plugin never does.
@@ -77,6 +83,31 @@ fn route_inner(core: &Core, request: &Request, now: Instant) -> (Response, bool)
         let body =
             HealthResponse { app: brand::APP_SLUG, version: brand::APP_VERSION, protocol_min: PROTOCOL_MIN, protocol_max: PROTOCOL_MAX };
         return (json(200, &body), false);
+    }
+    if path.starts_with("/ui/v1/") {
+        if !from_ui {
+            return (error(401, "unauthorized", "Not the settings window."), false);
+        }
+        drop(state);
+        let response = match (method, path) {
+            ("GET", "/ui/v1/state") => json(200, &crate::uiapi::state(core)),
+            ("POST", "/ui/v1/config") => match serde_json::from_slice::<serde_json::Value>(&request.body) {
+                Ok(value) => match crate::uiapi::set_config(core, value) {
+                    Ok(()) => json(200, &crate::uiapi::state(core)),
+                    Err(message) => error(400, "invalid_config", &message),
+                },
+                Err(_) => error(400, "invalid_json", "The request body is not valid JSON."),
+            },
+            ("POST", "/ui/v1/action") => match serde_json::from_slice::<serde_json::Value>(&request.body) {
+                Ok(value) => match crate::uiapi::action(core, &value) {
+                    Ok(()) => json(200, &crate::uiapi::state(core)),
+                    Err(message) => error(400, "action_failed", &message),
+                },
+                Err(_) => error(400, "invalid_json", "The request body is not valid JSON."),
+            },
+            _ => error(404, "not_found", "Unknown endpoint."),
+        };
+        return (response, false);
     }
     let known = matches!(
         path,

@@ -1,0 +1,252 @@
+import "fonts/Inter-Regular.otf";
+import "fonts/Inter-Medium.otf";
+import "fonts/Inter-SemiBold.otf";
+import "fonts/Inter-Bold.otf";
+import { Theme } from "theme.slint";
+import { Icon, Label, Button, PreviewData } from "widgets.slint";
+import { HomePage, SettingsPage, Section, Row, Dashboard } from "pages.slint";
+
+export { Theme, Section, Row, Dashboard, PreviewData }
+
+export struct NavEntry {
+    id: string,
+    label: string,
+    icon: string,
+    badge: string,
+}
+
+component NavItem inherits Rectangle {
+    in property <NavEntry> entry;
+    in property <bool> selected;
+    callback clicked();
+    height: 42px;
+    border-radius: Theme.radius-control;
+    background: selected
+        ? @linear-gradient(90deg, Theme.accent.mix(Theme.sidebar, 0.78) 0%, Theme.accent.mix(Theme.sidebar, 0.55) 100%)
+        : touch.pressed ? Theme.hover : touch.has-hover ? Theme.raised : transparent;
+    border-width: scope.has-focus ? 1px : 0px;
+    border-color: Theme.accent;
+    accessible-role: tab;
+    accessible-label: entry.label;
+    accessible-action-default => { root.clicked(); }
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 10px;
+        spacing: 14px;
+        VerticalLayout {
+            alignment: center;
+            Icon { name: root.entry.icon; size: 20px; tint: root.selected || touch.has-hover ? Theme.text : Theme.secondary; }
+        }
+        Label {
+            text: root.entry.label;
+            color: root.selected || touch.has-hover ? Theme.text : Theme.secondary;
+            font-weight: root.selected ? 600 : 400;
+            horizontal-stretch: 1;
+        }
+        if root.entry.badge != "": VerticalLayout {
+            alignment: center;
+            Rectangle {
+                height: 22px;
+                width: max(26px, badge.preferred-width + 14px);
+                border-radius: 11px;
+                background: Theme.hover;
+                badge := Label { text: root.entry.badge; font-size: 12px; font-weight: 600; horizontal-alignment: center; }
+            }
+        }
+    }
+    scope := FocusScope {
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+        touch := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+    }
+}
+
+export component AppWindow inherits Window {
+    in property <[NavEntry]> nav;
+    in-out property <string> page: "home";
+    in property <string> page-title;
+    in property <string> page-subtitle;
+    in property <[Section]> sections;
+    in property <Dashboard> dashboard;
+    in property <PreviewData> preview;
+    in property <PreviewData> sample-preview;
+    in property <image> art: @image-url("app-icon.png");
+    in property <string> version;
+    in property <string> status-text;
+    in property <int> status-tone;
+    in property <bool> connected: true;
+    in-out property <string> toast;
+    in-out property <string> confirm-id;
+    in property <string> confirm-text;
+
+    callback navigate(string);
+    callback toggled(string, bool);
+    callback chosen(string, int);
+    callback edited(string, string);
+    callback clicked(string);
+    callback confirmed(string);
+
+    title: "Studio Presence";
+    icon: @image-url("app-icon.png");
+    preferred-width: 1240px;
+    preferred-height: 820px;
+    min-width: 780px;
+    min-height: 520px;
+    background: Theme.window;
+    default-font-family: "Inter";
+    default-font-size: 14px;
+
+    // Soft light in the top corner; fixed, never animated.
+    Rectangle {
+        x: 244px;
+        width: parent.width - 244px;
+        background: @radial-gradient(circle, Theme.accent.with-alpha(Theme.dark ? 0.10 : 0.05) 0%, transparent 70%);
+        y: -parent.height * 0.5;
+        height: parent.height * 1.2;
+    }
+
+    HorizontalLayout {
+        // Sidebar
+        Rectangle {
+            width: 244px;
+            background: Theme.sidebar;
+            Rectangle { x: parent.width - 1px; width: 1px; background: Theme.border; }
+            VerticalLayout {
+                padding: 14px;
+                padding-top: 22px;
+                spacing: 4px;
+                HorizontalLayout {
+                    padding-left: 8px;
+                    padding-bottom: 22px;
+                    spacing: 12px;
+                    Image { source: root.art; width: 42px; height: 42px; }
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 2px;
+                        Label { text: "Studio Presence"; font-size: 16px; font-weight: 600; }
+                        Label { text: "Roblox Studio → Discord"; color: Theme.secondary; font-size: 12px; }
+                    }
+                }
+                for entry in root.nav: NavItem {
+                    entry: entry;
+                    selected: entry.id == root.page;
+                    clicked => { root.navigate(entry.id); }
+                }
+                Rectangle { vertical-stretch: 1; }
+                HorizontalLayout {
+                    padding-left: 12px;
+                    spacing: 10px;
+                    VerticalLayout {
+                        alignment: center;
+                        Rectangle { width: 9px; height: 9px; border-radius: 4.5px; background: Theme.tone(root.status-tone == 0 ? 4 : root.status-tone); }
+                    }
+                    Label { text: root.status-text; color: Theme.secondary; font-size: 13px; }
+                }
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-top: 4px;
+                    padding-bottom: 4px;
+                    Label { text: "v" + root.version; color: Theme.muted; font-size: 12px; }
+                }
+            }
+        }
+
+        // Content
+        Rectangle {
+            if root.page == "home": HomePage {
+                data: root.dashboard;
+                preview: root.preview;
+                art: root.art;
+                discord-logo: @image-url("discord-white.png");
+                set-enabled(value) => { root.toggled("enabled", value); }
+                set-startup(value) => { root.toggled("startup", value); }
+                set-privacy(value) => { root.toggled("privacy.privacy_mode", value); }
+                show-sessions => { root.navigate("sessions"); }
+                show-code => { root.clicked("pair"); }
+                open-discord => { root.navigate("presence"); }
+            }
+            if root.page != "home": SettingsPage {
+                title: root.page-title;
+                subtitle: root.page-subtitle;
+                sections: root.sections;
+                preview: root.sample-preview;
+                art: root.art;
+                toggled(id, value) => { root.toggled(id, value); }
+                chosen(id, index) => { root.chosen(id, index); }
+                edited(id, value) => { root.edited(id, value); }
+                clicked(id) => { root.clicked(id); }
+            }
+
+            // Shown when the background app can't be reached.
+            if !root.connected: Rectangle {
+                background: Theme.window.with-alpha(0.88);
+                TouchArea { }
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 8px;
+                    Label { text: "Studio Presence isn't running"; font-size: 20px; font-weight: 600; horizontal-alignment: center; }
+                    Label { text: "Start Studio Presence from the Start menu, then this window reconnects by itself."; color: Theme.secondary; horizontal-alignment: center; }
+                }
+            }
+
+            // Toast
+            if root.toast != "": Rectangle {
+                y: parent.height - 70px;
+                x: (parent.width - self.width) / 2;
+                width: toast-label.preferred-width + 40px;
+                height: 42px;
+                border-radius: 10px;
+                background: Theme.raised;
+                border-width: 1px;
+                border-color: Theme.accent.with-alpha(0.7);
+                drop-shadow-blur: 20px;
+                drop-shadow-offset-y: 6px;
+                drop-shadow-color: #00000070;
+                toast-label := Label { text: root.toast; horizontal-alignment: center; }
+            }
+        }
+    }
+
+    // Confirmation dialog for destructive actions
+    if root.confirm-id != "": Rectangle {
+        background: #000000a0;
+        TouchArea { clicked => { root.confirm-id = ""; } }
+        Rectangle {
+            width: 420px;
+            height: dialog.preferred-height;
+            border-radius: 14px;
+            background: Theme.card;
+            border-width: 1px;
+            border-color: Theme.border;
+            drop-shadow-blur: 40px;
+            drop-shadow-offset-y: 12px;
+            drop-shadow-color: #000000a0;
+            TouchArea { }
+            dialog := VerticalLayout {
+                padding: 24px;
+                spacing: 12px;
+                Label { text: "Are you sure?"; font-size: 18px; font-weight: 600; }
+                Label { text: root.confirm-text; color: Theme.secondary; wrap: word-wrap; vertical-alignment: top; }
+                HorizontalLayout {
+                    padding-top: 10px;
+                    spacing: 10px;
+                    alignment: end;
+                    Button { text: "Cancel"; clicked => { root.confirm-id = ""; } }
+                    Button {
+                        text: "Yes, do it";
+                        primary: true;
+                        clicked => {
+                            root.confirmed(root.confirm-id);
+                            root.confirm-id = "";
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -19,6 +19,7 @@ fn main() {
     let core = Arc::new(Core::load(Paths::for_current_user()));
     let port = core.lock().config.general.port;
     let _server = server::start(Arc::clone(&core), port);
+    core.publish_ui_endpoint(port);
     println!("{} {} running headless on 127.0.0.1:{port}", brand::APP_NAME, brand::APP_VERSION);
     if std::env::args().any(|a| a == "--pair") {
         if let Some(code) = core.begin_pairing() {

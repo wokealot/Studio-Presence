@@ -1,0 +1,571 @@
+import { Theme } from "theme.slint";
+import { AboutSlint } from "std-widgets.slint";
+import { Icon, Card, Label, Toggle, Button, Dropdown, TextField, Pill, StatusLine, PreviewCard, PreviewData } from "widgets.slint";
+
+// kind: 0 toggle, 1 choice, 2 text, 3 button, 4 value, 5 note, 6 multiline text, 7 wide text, 8 preview
+export struct Row {
+    id: string,
+    kind: int,
+    label: string,
+    desc: string,
+    icon: string,
+    on: bool,
+    index: int,
+    options: [string],
+    text: string,
+    tone: int,
+    primary: bool,
+    big: bool,
+}
+
+export struct Section {
+    title: string,
+    rows: [Row],
+}
+
+export struct Dashboard {
+    hero-title: string,
+    hero-detail: string,
+    hero-active: bool,
+    enabled: bool,
+    discord-status: string,
+    discord-tone: int,
+    studio-status: string,
+    studio-tone: int,
+    sessions-text: string,
+    pill-text: string,
+    pill-tone: int,
+    project: string,
+    script: string,
+    language: string,
+    session-time: string,
+    startup: bool,
+    privacy: bool,
+    paired: bool,
+    pairing-code: string,
+    notice: string,
+}
+
+// A vertically scrolling area with a thin custom scroll bar.
+export component Scroller inherits Rectangle {
+    in property <length> content-height;
+    /// Changing this scrolls back to the top.
+    in property <string> key;
+    out property <length> viewport-width: flick.width;
+    changed key => { flick.content-y = 0; }
+    clip: true;
+    flick := Flickable {
+        content-height: root.content-height;
+        content-width: self.width;
+        interactive: false;
+        @children
+    }
+    if root.content-height > root.height: Rectangle {
+        x: parent.width - 10px;
+        width: 6px;
+        y: 4px + (parent.height - 8px - self.height) * (-flick.content-y / (root.content-height - root.height));
+        height: max(36px, (parent.height - 8px) * root.height / root.content-height);
+        border-radius: 3px;
+        background: bar.has-hover || bar.pressed ? Theme.muted : Theme.border;
+        animate background { duration: 120ms; }
+        bar := TouchArea {
+            property <length> start-y;
+            width: 14px;
+            x: -4px;
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down) {
+                    self.start-y = flick.content-y;
+                }
+            }
+            moved => {
+                flick.content-y = clamp(
+                    self.start-y - (self.mouse-y - self.pressed-y) * (root.content-height - root.height) / (root.height - 8px - parent.height),
+                    root.height - root.content-height, 0px);
+            }
+        }
+    }
+}
+
+component SectionTitle inherits Label {
+    font-size: 17px;
+    font-weight: 600;
+    height: 30px;
+}
+
+component SettingRow inherits Rectangle {
+    in property <Row> item;
+    in property <bool> first;
+    in property <PreviewData> preview;
+    in property <image> art;
+    callback toggled(string, bool);
+    callback chosen(string, int);
+    callback edited(string, string);
+    callback clicked(string);
+
+    property <bool> stacked: item.kind >= 5;
+
+    if !root.first: Rectangle {
+        y: 0;
+        height: 1px;
+        background: Theme.border.with-alpha(0.7);
+    }
+    VerticalLayout {
+    if !root.stacked: HorizontalLayout {
+        min-height: Theme.row-height;
+        padding-top: 10px;
+        padding-bottom: 10px;
+        spacing: 16px;
+        if root.item.icon != "": VerticalLayout {
+            alignment: center;
+            Icon { name: root.item.icon; size: 22px; }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 3px;
+            horizontal-stretch: 1;
+            Label {
+                text: root.item.label;
+                font-weight: root.item.desc != "" ? 500 : 400;
+            }
+            if root.item.desc != "": Label {
+                text: root.item.desc;
+                color: Theme.secondary;
+                font-size: 12.5px;
+                wrap: word-wrap;
+                vertical-alignment: top;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            if root.item.kind == 0: Toggle {
+                checked: root.item.on;
+                label: root.item.label;
+                toggled(value) => { root.toggled(root.item.id, value); }
+            }
+            if root.item.kind == 1: Dropdown {
+                options: root.item.options;
+                index: root.item.index;
+                chosen(index) => { root.chosen(root.item.id, index); }
+            }
+            if root.item.kind == 2: TextField {
+                width: 240px;
+                text: root.item.text;
+                committed(value) => { root.edited(root.item.id, value); }
+            }
+            if root.item.kind == 3: Button {
+                text: root.item.text;
+                primary: root.item.primary;
+                clicked => { root.clicked(root.item.id); }
+            }
+            if root.item.kind == 4: Label {
+                text: root.item.text;
+                color: Theme.tone(root.item.tone);
+                font-size: root.item.big ? 26px : 14px;
+                font-weight: root.item.big ? 600 : 400;
+                letter-spacing: root.item.big ? 2px : 0px;
+                horizontal-alignment: right;
+            }
+        }
+    }
+    if root.stacked: VerticalLayout {
+        padding-top: 14px;
+        padding-bottom: 14px;
+        spacing: 8px;
+        if root.item.kind != 5 && root.item.kind < 8 && root.item.label != "": Label {
+            text: root.item.label;
+            font-weight: 500;
+        }
+        if root.item.kind == 5: Label {
+            text: root.item.label;
+            color: Theme.secondary;
+            font-size: 13.5px;
+            wrap: word-wrap;
+            vertical-alignment: top;
+        }
+        if root.item.kind != 5 && root.item.desc != "": Label {
+            text: root.item.desc;
+            color: Theme.secondary;
+            font-size: 12.5px;
+            wrap: word-wrap;
+            vertical-alignment: top;
+        }
+        if root.item.kind == 6 || root.item.kind == 7: TextField {
+            text: root.item.text;
+            multiline: root.item.kind == 6;
+            committed(value) => { root.edited(root.item.id, value); }
+        }
+        if root.item.kind == 8: PreviewCard {
+            data: root.preview;
+            art: root.art;
+        }
+        if root.item.kind == 9: Rectangle {
+            height: 132px;
+            border-radius: Theme.radius-control;
+            background: #060b17;
+            AboutSlint { }
+        }
+    }
+    }
+}
+
+// A settings page built from sections of rows. Used by every page except Home.
+export component SettingsPage inherits Rectangle {
+    in property <string> title;
+    in property <string> subtitle;
+    in property <[Section]> sections;
+    in property <PreviewData> preview;
+    in property <image> art;
+    callback toggled(string, bool);
+    callback chosen(string, int);
+    callback edited(string, string);
+    callback clicked(string);
+
+    Scroller {
+        key: root.title;
+        content-height: content.preferred-height;
+        content := VerticalLayout {
+            width: min(parent.viewport-width, 1000px);
+            padding: Theme.pad;
+            padding-top: 22px;
+            spacing: Theme.gap;
+            VerticalLayout {
+                spacing: 4px;
+                Label { text: root.title; font-size: 28px; font-weight: 600; height: 38px; }
+                Label { text: root.subtitle; color: Theme.secondary; font-size: 14px; }
+            }
+            for section in root.sections: Card {
+                VerticalLayout {
+                    padding: Theme.card-pad;
+                    padding-top: section.title != "" ? 16px : 8px;
+                    padding-bottom: 8px;
+                    if section.title != "": SectionTitle { text: section.title; }
+                    for entry[i] in section.rows: SettingRow {
+                        item: entry;
+                        first: i == 0;
+                        preview: root.preview;
+                        art: root.art;
+                        toggled(id, value) => { root.toggled(id, value); }
+                        chosen(id, index) => { root.chosen(id, index); }
+                        edited(id, value) => { root.edited(id, value); }
+                        clicked(id) => { root.clicked(id); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component ConnectionCard inherits Card {
+    in property <string> title;
+    in property <string> status;
+    in property <int> tone;
+    in property <bool> plain: false;
+    in property <bool> clickable: false;
+    callback clicked();
+    height: 84px;
+    background: touch.has-hover && clickable ? Theme.raised : Theme.card;
+    animate background { duration: 120ms; }
+    touch := TouchArea {
+        enabled: root.clickable;
+        mouse-cursor: root.clickable ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+    HorizontalLayout {
+        padding-left: 18px;
+        padding-right: 14px;
+        spacing: 14px;
+        VerticalLayout {
+            alignment: center;
+            @children
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 4px;
+            horizontal-stretch: 1;
+            Label { text: root.title; font-size: 15px; font-weight: 600; }
+            if !root.plain: StatusLine { text: root.status; tone: root.tone; }
+            if root.plain: Label { text: root.status; color: Theme.secondary; font-size: 13.5px; }
+        }
+        if root.clickable: VerticalLayout {
+            alignment: center;
+            Icon { name: "chevron-right"; size: 18px; }
+        }
+    }
+}
+
+component InfoRow inherits Rectangle {
+    in property <string> icon;
+    in property <string> label;
+    in property <string> value;
+    in property <bool> first;
+    height: 46px;
+    if !root.first: Rectangle { y: 0; height: 1px; background: Theme.border.with-alpha(0.7); }
+    HorizontalLayout {
+        spacing: 14px;
+        VerticalLayout { alignment: center; Icon { name: root.icon; size: 20px; } }
+        Label { text: root.label; }
+        Label {
+            text: root.value == "" ? "—" : root.value;
+            color: root.value == "" ? Theme.muted : Theme.text;
+            horizontal-alignment: right;
+            horizontal-stretch: 1;
+        }
+    }
+}
+
+component QuickRow inherits Rectangle {
+    in property <string> icon;
+    in property <string> label;
+    in property <string> desc;
+    in property <bool> checked;
+    in property <bool> first;
+    callback toggled(bool);
+    height: 64px;
+    if !root.first: Rectangle { y: 0; height: 1px; background: Theme.border.with-alpha(0.7); }
+    HorizontalLayout {
+        spacing: 16px;
+        VerticalLayout { alignment: center; Icon { name: root.icon; size: 22px; } }
+        VerticalLayout {
+            alignment: center;
+            spacing: 3px;
+            horizontal-stretch: 1;
+            Label { text: root.label; font-weight: 500; }
+            Label { text: root.desc; color: Theme.secondary; font-size: 12.5px; }
+        }
+        VerticalLayout {
+            alignment: center;
+            Toggle { checked: root.checked; label: root.label; toggled(value) => { root.toggled(value); } }
+        }
+    }
+}
+
+export component HomePage inherits Rectangle {
+    in property <Dashboard> data;
+    in property <PreviewData> preview;
+    in property <image> art;
+    in property <image> discord-logo;
+    callback set-enabled(bool);
+    callback set-startup(bool);
+    callback set-privacy(bool);
+    callback show-sessions();
+    callback show-code();
+    callback open-discord();
+
+    property <bool> wide: self.width >= 860px;
+
+    Scroller {
+        content-height: content.preferred-height;
+        content := VerticalLayout {
+            width: min(parent.viewport-width, 1280px);
+            padding: Theme.pad;
+            padding-top: 22px;
+            spacing: Theme.gap;
+
+            VerticalLayout {
+                spacing: 4px;
+                Label { text: "Home"; font-size: 28px; font-weight: 600; height: 38px; }
+                Label { text: "Manage your connection and Rich Presence."; color: Theme.secondary; }
+            }
+
+            if root.data.notice != "": Card {
+                HorizontalLayout {
+                    padding: 16px;
+                    Label { text: root.data.notice; color: Theme.warning; wrap: word-wrap; }
+                }
+            }
+
+            // Status banner
+            Rectangle {
+                height: 104px;
+                border-radius: 14px;
+                border-width: 1.5px;
+                border-color: root.data.hero-active ? Theme.accent.with-alpha(0.85) : Theme.border;
+                background: root.data.hero-active
+                    ? @linear-gradient(90deg, Theme.accent.mix(Theme.card, 0.20) 0%, Theme.accent.mix(Theme.card, 0.06) 55%, Theme.accent.mix(Theme.card, 0.14) 100%)
+                    : Theme.card;
+                HorizontalLayout {
+                    padding-left: 30px;
+                    padding-right: 28px;
+                    spacing: 22px;
+                    VerticalLayout {
+                        alignment: center;
+                        Image { source: root.art; width: 60px; height: 60px; }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 5px;
+                        horizontal-stretch: 1;
+                        Label { text: root.data.hero-title; font-size: 20px; font-weight: 600; }
+                        Label { text: root.data.hero-detail; color: Theme.secondary; font-size: 14px; }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        Toggle {
+                            large: true;
+                            checked: root.data.enabled;
+                            label: "Enable Rich Presence";
+                            toggled(value) => { root.set-enabled(value); }
+                        }
+                    }
+                }
+            }
+
+            // Connections
+            HorizontalLayout {
+                spacing: Theme.gap;
+                HorizontalLayout {
+                    spacing: Theme.gap;
+                    ConnectionCard {
+                        title: "Discord";
+                        status: root.data.discord-status;
+                        tone: root.data.discord-tone;
+                        Rectangle {
+                            width: 48px;
+                            height: 48px;
+                            border-radius: 12px;
+                            background: Theme.discord;
+                            Image { source: root.discord-logo; width: 30px; height: 30px; image-fit: contain; }
+                        }
+                    }
+                    ConnectionCard {
+                        title: "Roblox Studio";
+                        status: root.data.studio-status;
+                        tone: root.data.studio-tone;
+                        Image { source: root.art; width: 48px; height: 48px; }
+                    }
+                }
+                if root.wide: ConnectionCard {
+                    width: (parent.width - Theme.gap) * 0.43;
+                    title: "Active Sessions";
+                    status: root.data.sessions-text;
+                    plain: true;
+                    clickable: true;
+                    clicked => { root.show-sessions(); }
+                    Icon { name: "layers"; size: 30px; tint: Theme.text; }
+                }
+            }
+
+            // Activity and preview
+            HorizontalLayout {
+                spacing: Theme.gap;
+                Card {
+                    horizontal-stretch: 14;
+                    VerticalLayout {
+                        padding: Theme.card-pad;
+                        padding-top: 16px;
+                        spacing: 14px;
+                        alignment: start;
+                        HorizontalLayout {
+                            SectionTitle { text: "Current Activity"; horizontal-stretch: 1; }
+                            VerticalLayout { alignment: center; Pill { text: root.data.pill-text; tone: root.data.pill-tone; } }
+                        }
+                        PreviewCard { data: root.preview; art: root.art; discord: false; }
+                    }
+                }
+                if root.wide: Card {
+                    width: (parent.width - Theme.gap) * 0.43;
+                    VerticalLayout {
+                        padding: Theme.card-pad;
+                        padding-top: 16px;
+                        spacing: 14px;
+                        alignment: start;
+                        HorizontalLayout {
+                            SectionTitle { text: "Discord Preview"; horizontal-stretch: 1; }
+                            VerticalLayout {
+                                alignment: center;
+                                Rectangle {
+                                    width: 28px;
+                                    height: 28px;
+                                    border-radius: 6px;
+                                    background: open-touch.has-hover ? Theme.hover : transparent;
+                                    Icon { name: "external"; size: 17px; }
+                                    open-touch := TouchArea { mouse-cursor: pointer; clicked => { root.open-discord(); } }
+                                }
+                            }
+                        }
+                        PreviewCard { data: root.preview; art: root.art; }
+                    }
+                }
+            }
+
+            // Quick settings and session info
+            HorizontalLayout {
+                spacing: Theme.gap;
+                Card {
+                    horizontal-stretch: 14;
+                    VerticalLayout {
+                        padding: Theme.card-pad;
+                        padding-top: 16px;
+                        padding-bottom: 8px;
+                        alignment: start;
+                        SectionTitle { text: "Quick Settings"; }
+                        QuickRow {
+                            first: true;
+                            icon: "play";
+                            label: "Enable Rich Presence";
+                            desc: "Show your Roblox Studio activity on Discord.";
+                            checked: root.data.enabled;
+                            toggled(value) => { root.set-enabled(value); }
+                        }
+                        QuickRow {
+                            icon: "grid";
+                            label: "Start with Windows";
+                            desc: "Automatically launch Studio Presence on startup.";
+                            checked: root.data.startup;
+                            toggled(value) => { root.set-startup(value); }
+                        }
+                        QuickRow {
+                            icon: "shield";
+                            label: "Privacy Mode";
+                            desc: "Hide project, script, and other details from your presence.";
+                            checked: root.data.privacy;
+                            toggled(value) => { root.set-privacy(value); }
+                        }
+                    }
+                }
+                if root.wide: Card {
+                    width: (parent.width - Theme.gap) * 0.43;
+                    VerticalLayout {
+                        padding: Theme.card-pad;
+                        padding-top: 16px;
+                        padding-bottom: 8px;
+                        alignment: start;
+                        SectionTitle { text: "Session Info"; }
+                        InfoRow { first: true; icon: "folder"; label: "Project"; value: root.data.project; }
+                        InfoRow { icon: "file"; label: "Script"; value: root.data.script; }
+                        InfoRow { icon: "code"; label: "Language"; value: root.data.language; }
+                        InfoRow { icon: "clock"; label: "Session Time"; value: root.data.session-time; }
+                    }
+                }
+            }
+
+            if !root.data.paired || root.data.pairing-code != "": Card {
+                HorizontalLayout {
+                    padding: Theme.card-pad;
+                    spacing: 16px;
+                    VerticalLayout { alignment: center; Icon { name: "plug"; size: 22px; } }
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 3px;
+                        horizontal-stretch: 1;
+                        Label { text: "Pair the Studio plugin"; font-weight: 500; }
+                        Label {
+                            text: "Press Show code, then type the six digits into the Studio Presence panel in Studio.";
+                            color: Theme.secondary;
+                            font-size: 12.5px;
+                            wrap: word-wrap;
+                        }
+                    }
+                    if root.data.pairing-code != "": VerticalLayout {
+                        alignment: center;
+                        Label { text: root.data.pairing-code; font-size: 26px; font-weight: 600; letter-spacing: 2px; }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        Button { text: "Show code"; primary: root.data.pairing-code == ""; clicked => { root.show-code(); } }
+                    }
+                }
+            }
+        }
+    }
+}

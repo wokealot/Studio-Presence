@@ -1,6 +1,6 @@
 [package]
 name = "studio-presence"
-version = "0.1.2"
+version = "0.2.0"
 edition = "2021"
 rust-version = "1.80"
 description = "Discord Rich Presence companion for Roblox Studio"
@@ -48,6 +48,9 @@ features = [
     "Win32_UI_WindowsAndMessaging",
 ]
 
+[workspace]
+members = ["settings"]
+
 [build-dependencies]
 winresource = "0.1"
 
@@ -57,6 +60,19 @@ lto = true
 codegen-units = 1
 strip = true
 panic = "abort"
+
+# The settings window only runs while open, so it is optimised for speed, not size.
+[profile.release.package.studio-presence-settings]
+opt-level = 3
+
+[profile.release.package.i-slint-core]
+opt-level = 3
+
+[profile.release.package.femtovg]
+opt-level = 3
+
+[profile.release.package.i-slint-renderer-software]
+opt-level = 3
 
 # Alternatives measured in docs/PERFORMANCE.md. Same as release except opt-level.
 [profile.release-s]

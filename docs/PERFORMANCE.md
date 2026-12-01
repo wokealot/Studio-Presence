@@ -1,6 +1,6 @@
 # Performance
 
-Measured on 2026-12-01 for v0.1.0 (sizes updated for v0.1.1). Numbers are only reported for what was actually measured, with how.
+Measured on 2026-12-01. Tray app figures were re-measured for v0.2.0; the settings window section is new in v0.2.0. Numbers are only reported for what was actually measured, with how.
 
 ## Environment and honesty notes
 
@@ -8,16 +8,20 @@ Measured on 2026-12-01 for v0.1.0 (sizes updated for v0.1.1). Numbers are only r
 - **Under Wine, Windows memory counters are not meaningful**: Wine reports 0 for private bytes, and its working set includes Wine's own libraries (~30 MB). So Windows memory figures below come from the same Rust core running natively (headless) on Linux, where memory accounting is real. The interface's extra cost on real Windows has to be measured on Windows: see *Measuring on your PC*.
 - CPU under Wine was read from Linux `/proc` for the Wine process, which includes Wine's own overhead, so real Windows should be equal or lower.
 
-## Download sizes (official GitHub release, MSVC)
+## Two programs
+
+Since v0.2.0 there are two executables. `StudioPresence.exe` is the tray app and the only thing that stays running. `StudioPresenceSettings.exe` is the settings window (Slint); it runs only while the window is open. Their numbers are reported separately below, and executable size, private memory and working set are different things, so each is labelled.
+
+## Executable sizes (MinGW cross-build, x64)
 
 | File | Size |
 |---|---|
-| x64 portable exe (includes the Studio plugin) | ~816 KB |
-| ARM64 portable exe | ~775 KB |
-| x64 installer | ~585 KB |
-| Studio plugin (`.rbxm`) | 20 KB |
+| `StudioPresence.exe` (tray app, includes the Studio plugin) | 815 KB |
+| `StudioPresenceSettings.exe` (settings window, includes fonts and icons) | 15.4 MB |
 
-## Executable size by optimization level (MinGW cross-build, x64, all with `lto = true`, `codegen-units = 1`, `strip = true`, `panic = "abort"`)
+Official releases are built with MSVC and differ a little. The settings window is large because it carries a UI toolkit, a text shaper and four font files; none of that is loaded unless the window is open.
+
+## Tray app size by optimization level (MinGW cross-build, x64, all with `lto = true`, `codegen-units = 1`, `strip = true`, `panic = "abort"`)
 
 | `opt-level` | Size |
 |---|---|
@@ -49,11 +53,20 @@ Headless build of the same core (server, sessions, privacy, templates, Discord I
 |---|---|
 | Launch to accepting connections (includes Wine start-up) | **0.31 s** |
 | CPU, tray only, Studio connected, presence live (20 s) | **0.000%** |
-| CPU, settings window open on a static page (30 s) | **0.03%** |
-| CPU, settings window open on Home with a ticking timer (30 s) | **0.47%** (was 1.2% before caching icons and repainting only the rows that change) |
-| CPU after closing the window to the tray (30 s) | **0%** |
 
-The settings window owns no resources while closed: fonts, the back buffer, icons and brushes are created on open and released on close. While open it repaints once per second only the rows whose text changes (elapsed time, session time); everything else repaints only when state changes.
+## Settings window
+
+| Measurement | Where | Result |
+|---|---|---|
+| CPU, window open on Home with a live timer (10 s) | Linux, native, debug build | **0.3%** |
+| CPU, window open on a static page (10 s) | Linux, native, debug build | **0.2%** |
+| Resident memory while open | Linux, native, debug build | 57 MB (6.7 MB of it private anonymous memory) |
+| Tray app starts the window, window signs in and shows live state | Wine 9.0, Windows build | works |
+| CPU while open | Wine 9.0, Windows build | **not usable**: about 46% of one core even with all of the app's own timers switched off |
+
+That last row needs a real Windows machine. Under Wine the window's main thread spins inside the toolkit's message loop whether or not the app is doing anything, and the same build of the same interface idles at 0.2% natively on Linux, so this looks like Wine's handling of the toolkit's event loop rather than the app. It has **not** been confirmed on real Windows. To check on your PC, open the window, leave it for a minute and look at `StudioPresenceSettings` in Task Manager; it should sit at 0%.
+
+Nothing above was measured on real Windows.
 
 ## Latency
 

@@ -295,6 +295,37 @@ pub fn system_uses_light_theme() -> bool {
     registry_dword(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme") == Some(1)
 }
 
+/// Makes this process's popup menus (the tray menu) dark, light, or follow Windows.
+///
+/// Windows has no documented switch for menu colours; this uses the same
+/// `uxtheme.dll` entry points (ordinals 135 and 136, Windows 10 1903 and later)
+/// that File Explorer uses. On older builds the lookups fail and nothing changes.
+pub fn set_menu_theme(dark: Option<bool>) {
+    use windows_sys::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
+    let mode: i32 = match dark {
+        None => 1,
+        Some(true) => 2,
+        Some(false) => 3,
+    };
+    // SAFETY: uxtheme.dll is a system library that stays loaded. Ordinal 135 is
+    // `SetPreferredAppMode(i32) -> i32` and 136 is `FlushMenuThemes()`; both are only
+    // called when found, with the signatures they have had since Windows 10 1903.
+    unsafe {
+        let library = LoadLibraryW(wide("uxtheme.dll").as_ptr());
+        if library.is_null() {
+            return;
+        }
+        if let Some(set_mode) = GetProcAddress(library, 135 as _) {
+            let set_mode: unsafe extern "system" fn(i32) -> i32 = std::mem::transmute(set_mode);
+            set_mode(mode);
+        }
+        if let Some(flush) = GetProcAddress(library, 136 as _) {
+            let flush: unsafe extern "system" fn() = std::mem::transmute(flush);
+            flush();
+        }
+    }
+}
+
 /// Opens a web address or folder with the user's default handler.
 pub fn open_external(target: &str) {
     // SAFETY: both strings are NUL-terminated and outlive the call.

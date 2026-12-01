@@ -141,6 +141,26 @@ pub fn store_token(paths: &Paths, token: &str) -> io::Result<()> {
     write_atomic(&paths.data_dir.join(TOKEN_FILE), &protected)
 }
 
+const UI_FILE: &str = "ui.bin";
+
+/// Stores where and how the settings window reaches this process. Protected
+/// for the current Windows user like the pairing token; regenerated on every start.
+pub fn store_ui_endpoint(paths: &Paths, port: u16, token: &str) -> io::Result<()> {
+    let protected = platform::protect(format!("{port} {token}").as_bytes())?;
+    write_atomic(&paths.data_dir.join(UI_FILE), &protected)
+}
+
+pub fn clear_ui_endpoint(paths: &Paths) {
+    let _ = fs::remove_file(paths.data_dir.join(UI_FILE));
+}
+
+pub fn load_ui_endpoint(paths: &Paths) -> Option<(u16, String)> {
+    let protected = fs::read(paths.data_dir.join(UI_FILE)).ok()?;
+    let text = String::from_utf8(platform::unprotect(&protected).ok()?).ok()?;
+    let (port, token) = text.split_once(' ')?;
+    Some((port.parse().ok()?, token.to_owned()))
+}
+
 pub fn clear_token(paths: &Paths) {
     let _ = fs::remove_file(paths.data_dir.join(TOKEN_FILE));
 }

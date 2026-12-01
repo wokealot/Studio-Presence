@@ -1,5 +1,5 @@
 ; StudioPresence per-user installer. No administrator rights are needed.
-; Build: makensis /DVERSION=0.1.0 /DEXE=path\to\StudioPresence.exe /DPLUGIN=path\to\StudioPresence.rbxm /DOUT=out.exe StudioPresence.nsi
+; Build: makensis /DVERSION=0.2.0 /DEXE=path\to\StudioPresence.exe /DSETTINGS=path\to\StudioPresenceSettings.exe /DPLUGIN=path\to\StudioPresence.rbxm /DOUT=out.exe StudioPresence.nsi
 
 Unicode true
 !include "MUI2.nsh"
@@ -10,6 +10,9 @@ Unicode true
 !endif
 !ifndef EXE
   !define EXE "..\desktop\target\release\StudioPresence.exe"
+!endif
+!ifndef SETTINGS
+  !define SETTINGS "..\desktop\target\release\StudioPresenceSettings.exe"
 !endif
 !ifndef PLUGIN
   !define PLUGIN "..\plugin\build\StudioPresence.rbxm"
@@ -54,10 +57,12 @@ VIAddVersionKey "LegalCopyright" "MIT License"
 
 Section "${APP} (required)" SecApp
   SectionIn RO
-  ; Stop a running copy so its executable can be replaced.
+  ; Stop running copies so the executables can be replaced.
+  nsExec::Exec 'taskkill /IM "${APP}Settings.exe" /F'
   nsExec::Exec 'taskkill /IM "${APP}.exe" /F'
   SetOutPath "$INSTDIR"
   File "/oname=${APP}.exe" "${EXE}"
+  File "/oname=${APP}Settings.exe" "${SETTINGS}"
   File "/oname=${APP}.rbxm" "${PLUGIN}"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateShortcut "$SMPROGRAMS\Studio Presence.lnk" "$INSTDIR\${APP}.exe"
@@ -87,7 +92,7 @@ Section /o "Desktop shortcut" SecDesktop
 SectionEnd
 
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
-  !insertmacro MUI_DESCRIPTION_TEXT ${SecApp} "The desktop app that connects Roblox Studio to Discord."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecApp} "The tray app that connects Roblox Studio to Discord, and its settings window."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecPlugin} "Installs the Studio plugin into your local Roblox plugins folder. Restart Studio afterwards."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecStartup} "Start minimized to the tray when you sign in to Windows."
   !insertmacro MUI_DESCRIPTION_TEXT ${SecDesktop} "Adds a shortcut to your desktop."
@@ -95,8 +100,10 @@ SectionEnd
 
 Section "un.${APP}" UnSecApp
   SectionIn RO
+  nsExec::Exec 'taskkill /IM "${APP}Settings.exe" /F'
   nsExec::Exec 'taskkill /IM "${APP}.exe" /F'
   Delete "$INSTDIR\${APP}.exe"
+  Delete "$INSTDIR\${APP}Settings.exe"
   Delete "$INSTDIR\${APP}.rbxm"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"

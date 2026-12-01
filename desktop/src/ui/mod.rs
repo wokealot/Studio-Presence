@@ -1,34 +1,28 @@
-//! Native Windows interface: a hidden owner window with the tray icon, and a
-//! settings window that exists only while it is open.
+//! The tray icon and its menu, owned by a hidden window.
 //!
-//! Everything here runs on the main thread. `Ui` is leaked once and shared by
-//! reference; its fields use `Cell`/`RefCell` and no borrow is ever held
-//! across a call that can dispatch window messages, because window
-//! procedures re-enter.
+//! The settings window is a separate program (`StudioPresenceSettings.exe`)
+//! that this one starts on demand, so nothing of it stays in memory once it is
+//! closed. Everything here runs on the main thread.
 
 mod gfx;
-mod pages;
-mod theme;
-mod window;
 
 use std::cell::{Cell, RefCell};
+use std::process::{Child, Command};
 use std::ptr::{null, null_mut};
-use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
 use std::sync::Arc;
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use studio_presence::app::{Core, DiscordStatus, ServerStatus, State};
+use studio_presence::app::{Core, DiscordStatus, ServerStatus, State, UiCommand};
 use studio_presence::brand;
 use studio_presence::config::{Config, SessionMode};
-use studio_presence::platform::{self, wide, DiscordConnector, ProcessStats};
+use studio_presence::platform::{self, wide, DiscordConnector};
 use studio_presence::presence::Foreground;
 use studio_presence::server::{self, ServerHandle};
-use studio_presence::updates::{self, UpdateStatus};
-use studio_presence::{config, discord};
+use studio_presence::updates::UpdateStatus;
+use studio_presence::{config, discord, security, uiapi};
 use windows_sys::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS, HWND, LPARAM, LRESULT, POINT, WPARAM};
-use windows_sys::Win32::Graphics::Gdi::InvalidateRect;
 use windows_sys::Win32::System::DataExchange::{CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData};
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE};
@@ -44,16 +38,8 @@ use windows_sys::Win32::UI::Shell::{
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
-use self::gfx::Fonts;
-use self::pages::{PageId, Row};
-use self::theme::Palette;
-
-/// x, y, width, height.
-pub type Rect = (i32, i32, i32, i32);
-
 pub const WM_TRAY: u32 = WM_APP + 1;
 pub const WM_STATE: u32 = WM_APP + 2;
-pub const WM_REBUILD: u32 = WM_APP + 3;
 pub const WM_SHOW: u32 = WM_APP + 4;
 const EVENT_SYSTEM_FOREGROUND: u32 = 3;
 
@@ -84,47 +70,11 @@ pub enum TrayState {
     Error,
 }
 
-/// One control placed on the current page.
-#[derive(Clone, Copy)]
-pub struct Placed {
-    pub y: i32,
-    pub height: i32,
-    pub control: HWND,
-    /// Control rectangle in page coordinates: x, y, width, height.
-    pub rect: (i32, i32, i32, i32),
-    pub card_first: bool,
-    pub in_card: bool,
-    /// Left edge and width of the column this row sits in.
-    pub x: i32,
-    pub width: i32,
-}
-
 pub struct Ui {
     pub core: Arc<Core>,
     pub owner: Cell<HWND>,
-    pub main: Cell<HWND>,
-    pub panel: Cell<HWND>,
-    pub page: Cell<PageId>,
-    pub rows: RefCell<Rc<Vec<Row>>>,
-    pub placed: RefCell<Rc<Vec<Placed>>>,
-    /// Card rectangles of the current page in page coordinates.
-    pub cards: RefCell<Rc<Vec<Rect>>>,
-    pub scroll: Cell<i32>,
-    pub content_height: Cell<i32>,
-    pub fonts: RefCell<Option<Rc<Fonts>>>,
-    pub dpi: Cell<u32>,
-    pub palette: Cell<Palette>,
-    pub stats: Cell<Option<(ProcessStats, Instant, f32)>>,
-    pub last_session_count: Cell<usize>,
-    pub status_line: RefCell<String>,
-    pub toast_until: Cell<Option<Instant>>,
-    pub confirm: Cell<Option<(usize, Instant)>>,
-    pub hover: Cell<HWND>,
-    pub button_proc: Cell<isize>,
-    pub drag: Cell<Option<(i32, i32)>>,
-    pub field_brush: Cell<windows_sys::Win32::Graphics::Gdi::HBRUSH>,
-    /// Back buffer for the page, reused between paints while the window is open.
-    pub back_buffer: RefCell<Option<gfx::Surface>>,
+    /// The settings window process, while one we started is running.
+    settings: RefCell<Option<Child>>,
     tray_state: Cell<Option<TrayState>>,
     tray_icon: Cell<HICON>,
     server: RefCell<Option<ServerHandle>>,
@@ -146,10 +96,6 @@ pub fn ui() -> Option<&'static Ui> {
 }
 
 impl Ui {
-    pub fn scale(&self, value: i32) -> i32 {
-        (value * self.dpi.get() as i32 + 48) / 96
-    }
-
     pub fn state(&self) -> std::sync::MutexGuard<'_, State> {
         self.core.lock()
     }
@@ -159,34 +105,8 @@ impl Ui {
     }
 
     pub fn set_status(&self, message: &str) {
-        *self.status_line.borrow_mut() = message.to_owned();
-        self.toast_until.set(Some(Instant::now() + Duration::from_secs(4)));
-        self.invalidate();
-    }
-
-    /// Repaints the settings window without recreating its controls.
-    pub fn invalidate(&self) {
-        for window in [self.main.get(), self.panel.get()] {
-            if !window.is_null() {
-                // SAFETY: the handle is a live window owned by this thread.
-                unsafe { InvalidateRect(window, null(), 0) };
-            }
-        }
-    }
-
-    /// Recreates the current page after the current message has been handled.
-    pub fn rebuild_later(&self) {
-        let main = self.main.get();
-        if !main.is_null() {
-            // SAFETY: posting to our own live window.
-            unsafe { PostMessageW(main, WM_REBUILD, 0, 0) };
-        }
-    }
-
-    pub fn show_page(&self, page: PageId) {
-        self.page.set(page);
-        self.scroll.set(0);
-        self.rebuild_later();
+        self.core.toast(message);
+        self.core.notify_ui();
     }
 
     pub fn restart_server(&self) {
@@ -196,52 +116,12 @@ impl Ui {
         }
         let port = self.config().general.port;
         *self.server.borrow_mut() = server::start(Arc::clone(&self.core), port).ok();
+        self.core.publish_ui_endpoint(port);
         self.core.notify_ui();
     }
 
     pub fn check_updates(&self) {
-        {
-            let mut state = self.state();
-            if state.rt.update == UpdateStatus::Checking {
-                return;
-            }
-            state.rt.update = UpdateStatus::Checking;
-        }
-        self.invalidate();
-        let core = Arc::clone(&self.core);
-        let spawned = std::thread::Builder::new().name("update-check".into()).stack_size(128 * 1024).spawn(move || {
-            let status = match platform::https_get("api.github.com", &updates::release_api_path()) {
-                Ok(body) => updates::status_from_release_json(&body),
-                Err(error) => UpdateStatus::Failed(error.to_string()),
-            };
-            core.lock().rt.update = status;
-            core.notify_ui();
-        });
-        if spawned.is_err() {
-            self.state().rt.update = UpdateStatus::Failed("could not start the check".into());
-        }
-    }
-
-    /// Writes the bundled Studio plugin into Studio's local plugins folder.
-    pub fn install_plugin(&self) {
-        if brand::PLUGIN_FILE.is_empty() {
-            self.set_status("This build does not include the Studio plugin. Install it from the Creator Store.");
-            return;
-        }
-        let Some(folder) = platform::studio_plugins_dir() else {
-            self.set_status("Could not find the Roblox Studio plugins folder.");
-            return;
-        };
-        let result =
-            std::fs::create_dir_all(&folder).and_then(|_| config::write_atomic(&folder.join(brand::PLUGIN_FILE_NAME), brand::PLUGIN_FILE));
-        match result {
-            Ok(()) => self.set_status("Plugin installed. Restart Roblox Studio to load it."),
-            Err(_) => self.set_status("Could not write the plugin file. Is the folder read-only?"),
-        }
-    }
-
-    pub fn plugin_installed(&self) -> bool {
-        platform::studio_plugins_dir().is_some_and(|folder| folder.join(brand::PLUGIN_FILE_NAME).exists())
+        uiapi::check_updates_in_background(&self.core);
     }
 
     pub fn copy_text(&self, text: &str) {
@@ -274,9 +154,11 @@ impl Ui {
         }
         let filter: Vec<u16> = "Settings (*.json)\0*.json\0All files\0*.*\0\0".encode_utf16().collect();
         let extension = wide("json");
+        // SAFETY: lets the dialog come to the front even though the tray app has no visible window.
+        unsafe { SetForegroundWindow(self.owner.get()) };
         let mut dialog: OPENFILENAMEW = unsafe { std::mem::zeroed() };
         dialog.lStructSize = size_of::<OPENFILENAMEW>() as u32;
-        dialog.hwndOwner = self.main.get();
+        dialog.hwndOwner = self.owner.get();
         dialog.lpstrFilter = filter.as_ptr();
         dialog.lpstrFile = path.as_mut_ptr();
         dialog.nMaxFile = path.len() as u32;
@@ -320,22 +202,70 @@ impl Ui {
                 if port_changed {
                     self.restart_server();
                 }
-                self.apply_appearance();
                 self.set_status("Settings imported.");
             }
             None => self.set_status("That file is not a valid settings file. Nothing was changed."),
         }
     }
 
-    /// Re-reads theme settings and repaints.
-    pub fn apply_appearance(&self) {
-        self.palette.set(Palette::from(&self.config().appearance));
-        window::apply_title_bar(self);
-        self.rebuild_later();
+    /// Shows the settings window, starting its program if it is not already open.
+    pub fn open_window(&self, page: Option<&str>) {
+        let mut settings = self.settings.borrow_mut();
+        if let Some(child) = settings.as_mut() {
+            if matches!(child.try_wait(), Ok(None)) {
+                // SAFETY: plain call; lets that process bring its window to the front.
+                unsafe { AllowSetForegroundWindow(child.id()) };
+                let mut state = self.state();
+                state.rt.focus_ui = state.rt.focus_ui.wrapping_add(1);
+                state.rt.focus_page = page.map(str::to_owned);
+                return;
+            }
+        }
+        let program = std::env::current_exe().ok().and_then(|exe| Some(exe.parent()?.join(brand::SETTINGS_EXE)));
+        let mut command = Command::new(program.unwrap_or_else(|| brand::SETTINGS_EXE.into()));
+        if let Some(page) = page {
+            command.args(["--page", page]);
+        }
+        match command.spawn() {
+            Ok(child) => *settings = Some(child),
+            Err(error) => {
+                *settings = None;
+                self.core.log.write(&format!("could not start the settings window: {error}"));
+                self.balloon("The settings window could not be opened. Reinstalling Studio Presence should fix this.");
+            }
+        }
     }
 
-    pub fn open_window(&self) {
-        window::open(self);
+    /// Runs what the settings window asked for that needs this thread.
+    fn run_pending(&self) {
+        let pending = std::mem::take(&mut self.state().rt.pending);
+        for command in pending {
+            match command {
+                UiCommand::RestartServer => self.restart_server(),
+                UiCommand::ExportSettings => self.export_settings(),
+                UiCommand::ImportSettings => self.import_settings(),
+                UiCommand::CopyDiagnostics => {
+                    self.copy_text(&self.core.diagnostic_report());
+                    self.set_status("Diagnostic report copied.");
+                }
+                UiCommand::CheckUpdates => self.check_updates(),
+                // SAFETY: plain call that ends the message loop.
+                UiCommand::Exit => unsafe { PostQuitMessage(0) },
+            }
+        }
+    }
+
+    fn balloon(&self, message: &str) {
+        let mut data = self.tray_data();
+        data.uFlags = NIF_INFO;
+        data.dwInfoFlags = NIIF_INFO;
+        for (target, source) in [(&mut data.szInfoTitle[..], brand::APP_NAME), (&mut data.szInfo[..], message)] {
+            let text = wide(source);
+            let length = text.len().min(target.len() - 1);
+            target[..length].copy_from_slice(&text[..length]);
+        }
+        // SAFETY: `data` is fully initialised and refers to our tray icon.
+        unsafe { Shell_NotifyIconW(NIM_MODIFY, &data) };
     }
 
     fn sync_foreground_hook(&self) {
@@ -405,7 +335,7 @@ impl Ui {
             return;
         }
         let previous = self.tray_state.replace(Some(tray));
-        let palette = self.palette.get();
+        let accent = self.config().appearance.accent.rgb();
         let dot = match tray {
             TrayState::Connected => 0x3FB950,
             TrayState::WaitingForStudio => 0x8B949E,
@@ -415,7 +345,7 @@ impl Ui {
         };
         // SAFETY: plain metric query.
         let size = unsafe { GetSystemMetrics(SM_CXSMICON) }.max(16);
-        let icon = gfx::status_icon(size, palette.accent, (dot, 0x15181D));
+        let icon = gfx::status_icon(size, accent, (dot, 0x15181D));
         let mut data = self.tray_data();
         data.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP | NIF_SHOWTIP;
         data.uCallbackMessage = WM_TRAY;
@@ -521,11 +451,10 @@ impl Ui {
             chosen as usize
         };
         match chosen {
-            command::OPEN => self.open_window(),
+            command::OPEN => self.open_window(None),
             command::ENABLE => {
                 if !enabled && !self.config().setup_complete {
-                    self.page.set(PageId::Setup);
-                    self.open_window();
+                    self.open_window(Some("setup"));
                 } else {
                     self.core.update_config(|c| c.enabled = !enabled);
                 }
@@ -537,7 +466,7 @@ impl Ui {
             command::RESUME => self.core.resume(),
             command::STARTUP => {
                 let _ = platform::set_startup(!platform::startup_enabled());
-                self.invalidate();
+                self.core.notify_ui();
             }
             command::RECONNECT => {
                 self.restart_server();
@@ -546,8 +475,7 @@ impl Ui {
             command::UPDATES => match update {
                 UpdateStatus::Available(_) => platform::open_external(brand::RELEASES_URL),
                 _ => {
-                    self.page.set(PageId::General);
-                    self.open_window();
+                    self.open_window(Some("general"));
                     self.check_updates();
                 }
             },
@@ -571,16 +499,10 @@ impl Ui {
     }
 
     fn state_changed(&self) {
+        self.run_pending();
+        apply_menu_theme(&self.config());
         self.sync_foreground_hook();
         self.update_tray(false);
-        if self.main.get().is_null() {
-            return;
-        }
-        let count = self.state().sessions.len();
-        if self.last_session_count.replace(count) != count && self.page.get() == PageId::Sessions {
-            self.rebuild_later();
-        }
-        self.invalidate();
     }
 }
 
@@ -606,7 +528,7 @@ unsafe extern "system" fn owner_proc(window: HWND, message: u32, wparam: WPARAM,
     match message {
         WM_TRAY => {
             match (lparam & 0xFFFF) as u32 {
-                WM_LBUTTONDBLCLK | NIN_KEYSELECT => ui.open_window(),
+                WM_LBUTTONUP | WM_LBUTTONDBLCLK | NIN_KEYSELECT => ui.open_window(None),
                 WM_CONTEXTMENU | WM_RBUTTONUP => ui.show_tray_menu(),
                 _ => {}
             }
@@ -618,7 +540,7 @@ unsafe extern "system" fn owner_proc(window: HWND, message: u32, wparam: WPARAM,
             0
         }
         WM_SHOW => {
-            ui.open_window();
+            ui.open_window(None);
             0
         }
         WM_ENDSESSION => {
@@ -641,6 +563,10 @@ impl Ui {
     /// Clears the presence, stops the threads and removes the tray icon.
     fn shutdown(&self) {
         self.core.request_shutdown();
+        if let Some(mut child) = self.settings.borrow_mut().take() {
+            let _ = child.kill();
+        }
+        security::clear_ui_endpoint(&self.core.paths);
         let worker = self.worker.borrow_mut().take();
         if let Some(worker) = worker {
             let _ = worker.join();
@@ -658,6 +584,15 @@ impl Ui {
             unsafe { UnhookWinEvent(hook) };
         }
     }
+}
+
+/// The tray menu follows the app's theme setting.
+fn apply_menu_theme(config: &Config) {
+    platform::set_menu_theme(match config.appearance.theme {
+        config::Theme::Dark => Some(true),
+        config::Theme::Light => Some(false),
+        config::Theme::System => None,
+    });
 }
 
 pub fn run() {
@@ -678,30 +613,11 @@ pub fn run() {
 
     let core = Arc::new(Core::load(config::Paths::for_current_user()));
     let initial = core.lock().config.clone();
+    apply_menu_theme(&initial);
     let ui: &'static Ui = Box::leak(Box::new(Ui {
         core: Arc::clone(&core),
         owner: Cell::new(null_mut()),
-        main: Cell::new(null_mut()),
-        panel: Cell::new(null_mut()),
-        page: Cell::new(if initial.setup_complete { PageId::Home } else { PageId::Setup }),
-        rows: RefCell::new(Rc::new(Vec::new())),
-        placed: RefCell::new(Rc::new(Vec::new())),
-        cards: RefCell::new(Rc::new(Vec::new())),
-        scroll: Cell::new(0),
-        content_height: Cell::new(0),
-        fonts: RefCell::new(None),
-        dpi: Cell::new(96),
-        palette: Cell::new(Palette::from(&initial.appearance)),
-        stats: Cell::new(None),
-        last_session_count: Cell::new(0),
-        status_line: RefCell::new(String::new()),
-        toast_until: Cell::new(None),
-        confirm: Cell::new(None),
-        hover: Cell::new(null_mut()),
-        button_proc: Cell::new(0),
-        drag: Cell::new(None),
-        field_brush: Cell::new(null_mut()),
-        back_buffer: RefCell::new(None),
+        settings: RefCell::new(None),
         tray_state: Cell::new(None),
         tray_icon: Cell::new(null_mut()),
         server: RefCell::new(None),
@@ -722,7 +638,6 @@ pub fn run() {
         class.hInstance = instance;
         class.lpszClassName = class_name.as_ptr();
         RegisterClassExW(&class);
-        window::register_classes(instance);
         ui.taskbar_created.set(RegisterWindowMessageW(wide("TaskbarCreated").as_ptr()));
         // A normal (never shown) top-level window, so it receives the TaskbarCreated broadcast.
         CreateWindowExW(
@@ -756,6 +671,7 @@ pub fn run() {
     }));
 
     *ui.server.borrow_mut() = server::start(Arc::clone(&core), initial.general.port).ok();
+    core.publish_ui_endpoint(initial.general.port);
     let worker_core = Arc::clone(&core);
     let worker = std::thread::Builder::new()
         .name("discord".into())
@@ -766,7 +682,7 @@ pub fn run() {
     ui.update_tray(true);
     ui.sync_foreground_hook();
     if !initial.setup_complete || !(minimized_flag || initial.general.start_minimized) {
-        ui.open_window();
+        ui.open_window((!initial.setup_complete).then_some("setup"));
     }
     if initial.general.check_updates_on_start {
         ui.check_updates();
@@ -776,10 +692,6 @@ pub fn run() {
     unsafe {
         let mut message: MSG = std::mem::zeroed();
         while GetMessageW(&mut message, null_mut(), 0, 0) > 0 {
-            let main = ui.main.get();
-            if !main.is_null() && IsDialogMessageW(main, &message) != 0 {
-                continue;
-            }
             TranslateMessage(&message);
             DispatchMessageW(&message);
         }

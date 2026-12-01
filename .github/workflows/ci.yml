@@ -31,8 +31,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
-      - name: Clippy (Windows UI)
-        run: cargo clippy --release -- -D warnings
+      - name: Clippy (tray app and settings window)
+        run: cargo clippy --release --workspace -- -D warnings
         working-directory: desktop
       - name: Tests
         run: cargo test

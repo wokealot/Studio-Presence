@@ -24,3 +24,5 @@ globals:
     any: true
   typeof:
     any: true
+  warn:
+    any: true

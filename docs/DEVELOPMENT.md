@@ -3,7 +3,8 @@
 ## Layout
 
 ```
-desktop/   Rust app (library core + Windows UI binary), tests/, examples/
+desktop/   Rust app (library core + Windows tray binary), tests/, examples/
+desktop/settings/   the settings window (Slint): ui/*.slint, src/
 plugin/    Luau plugin (Rojo project), Interface/Layout.model.json prefab
 installer/ NSIS script for the per-user installer
 tools/plugin-harness/  runs the plugin's Luau with mocked Studio APIs
@@ -27,7 +28,7 @@ Build the plugin before the app so it's bundled (the app still builds without it
 
 - **Rust, 69 tests**: template rendering and missing placeholders; privacy rules, privacy overriding templates, hidden-field leakage; Unicode names and truncation; `line:column` formatting; session switching, selection modes, expiry; timer modes and resets; idle behaviours; duplicate suppression and Discord rate limiting; invalid payloads, unknown fields, oversized and malformed HTTP, slow clients, auth, pairing lockout, browser-origin and DNS-rebinding requests, rate limiting; settings round trip, migration, corrupted files, clamping; Discord connection loss, restart and reconnection with the timer preserved, invalid application ID, manual connect; clean shutdown clearing the presence. A mock Studio client and a mock Discord IPC endpoint are in `desktop/tests/common`.
 - **Plugin end-to-end** (`scripts/test-plugin.sh`): the real plugin modules (SessionManager, ActivityTracker, ScriptTracker, ProjectTracker, Trove) run in Luau with Studio APIs mocked, against the real companion and a mock Discord. Covers pairing (wrong and right code), viewing vs editing, cursor debounce, renames, privacy mode from Studio (and that no names are sent while it's on), building, deleting the open script, command bar, decay to idle states, 200 s of heartbeats, disabling/re-enabling, connection cleanup on unload, `line:column` and Unicode columns reaching Discord, and the presence clearing on unload.
-- **Lint**: `cargo fmt --check`, `cargo clippy -D warnings` (Linux core and Windows UI), `selene`. (StyLua is not enforced: the house style puts a space before type colons, which StyLua removes.)
+- **Lint**: `cargo fmt --check`, `cargo clippy -D warnings` (Linux core, and on Windows the tray app and settings window), `selene`. (StyLua is not enforced: the house style puts a space before type colons, which StyLua removes.)
 
 ## Manual test checklist (Windows + Studio + Discord)
 

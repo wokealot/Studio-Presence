@@ -38,6 +38,8 @@ pub const REPO_URL: &str = "https://github.com/wokealot/Studio-Presence";
 pub const ISSUES_URL: &str = "https://github.com/wokealot/Studio-Presence/issues/new/choose";
 pub const RELEASES_URL: &str = "https://github.com/wokealot/Studio-Presence/releases/latest";
 pub const PLUGIN_STORE_URL: &str = "https://create.roblox.com/store/asset/0";
+/// The settings window program, installed next to the tray app.
+pub const SETTINGS_EXE: &str = "StudioPresenceSettings.exe";
 pub const LICENSE_NAME: &str = "MIT License";
 pub const DISCLAIMER: &str = "Studio Presence is an unofficial community project. It is not affiliated with, endorsed by, or sponsored by Roblox Corporation or Discord Inc.";
 

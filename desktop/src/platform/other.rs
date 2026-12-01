@@ -54,6 +54,28 @@ impl Connector for DiscordConnector {
     }
 }
 
+pub fn system_uses_light_theme() -> bool {
+    false
+}
+
+pub fn startup_enabled() -> bool {
+    false
+}
+
+pub fn set_startup(_enabled: bool) -> io::Result<()> {
+    Err(io::Error::other("only available on Windows"))
+}
+
+pub fn discord_available() -> bool {
+    false
+}
+
+pub fn open_external(_target: &str) {}
+
+pub fn https_get(_host: &str, _path: &str) -> io::Result<String> {
+    Err(io::Error::other("only available on Windows"))
+}
+
 pub fn studio_plugins_dir() -> Option<std::path::PathBuf> {
     None
 }

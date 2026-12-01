@@ -2,6 +2,15 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 0.2.0
+
+- New settings window, rebuilt with Slint: darker navy look, Inter font, proper icons, animated toggles, real dropdowns
+- The settings window is now its own program. It only runs while it's open, the tray app stays as small as before
+- New app icon
+- Tray menu follows the dark theme
+- Clicking the tray icon once opens the window
+- Portable download is a zip now (two exes that need to stay together)
+
 ## 0.1.2
 
 - Fixed the Studio plugin panel not opening ("Status is not a valid member of ModuleScript")

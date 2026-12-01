@@ -49,8 +49,8 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force plugin/build | Out-Null
           rojo build plugin/default.project.json -o plugin/build/StudioPresence.rbxm
-      - name: Build the desktop app
-        run: cargo build --release --target ${{ matrix.target }}
+      - name: Build the tray app and the settings window
+        run: cargo build --release --workspace --target ${{ matrix.target }}
         working-directory: desktop
       - name: Install NSIS
         if: startsWith(matrix.target, 'x86_64')
@@ -62,15 +62,17 @@ jobs:
           $arch = if ("${{ matrix.target }}" -like "aarch64*") { "arm64" } else { "x64" }
           New-Item -ItemType Directory -Force dist | Out-Null
           $exe = "desktop/target/${{ matrix.target }}/release/StudioPresence.exe"
-          Copy-Item $exe "dist/StudioPresence-$version-windows-$arch-portable.exe"
+          $settings = "desktop/target/${{ matrix.target }}/release/StudioPresenceSettings.exe"
+          Compress-Archive -Path $exe, $settings -DestinationPath "dist/StudioPresence-$version-windows-$arch-portable.zip"
           if ($arch -eq "x64") {
             Copy-Item plugin/build/StudioPresence.rbxm dist/StudioPresence.rbxm
             $nsis = @("${env:ProgramFiles(x86)}\NSIS\makensis.exe", "$env:ProgramFiles\NSIS\makensis.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
             if (-not $nsis) { $nsis = (Get-Command makensis).Source }
             $exePath = (Resolve-Path $exe).Path
+            $settingsPath = (Resolve-Path $settings).Path
             $pluginPath = (Resolve-Path plugin/build/StudioPresence.rbxm).Path
             $outPath = Join-Path (Resolve-Path dist).Path "StudioPresence-$version-windows-x64-setup.exe"
-            & $nsis /V2 "/DVERSION=$version" "/DEXE=$exePath" "/DPLUGIN=$pluginPath" "/DOUT=$outPath" installer/StudioPresence.nsi
+            & $nsis /V2 "/DVERSION=$version" "/DEXE=$exePath" "/DSETTINGS=$settingsPath" "/DPLUGIN=$pluginPath" "/DOUT=$outPath" installer/StudioPresence.nsi
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }
       - uses: actions/upload-artifact@v4

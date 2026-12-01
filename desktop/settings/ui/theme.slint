@@ -1,0 +1,65 @@
+// Design tokens. Every colour, radius and size used by the interface comes from here.
+export global Theme {
+    in property <bool> dark: true;
+    in property <color> accent: #1f7bff;
+    in property <bool> compact: false;
+
+    out property <color> window: dark ? #050914 : #f3f5f8;
+    out property <color> sidebar: dark ? #060b17 : #e9edf2;
+    out property <color> card: dark ? #0b1220 : #ffffff;
+    out property <color> raised: dark ? #101a2d : #f0f3f7;
+    out property <color> hover: dark ? #17243d : #e2e7ee;
+    out property <color> field: dark ? #060b16 : #f6f8fa;
+    out property <color> border: dark ? #172238 : #d5dbe3;
+    out property <color> text: dark ? #f3f6fc : #18202b;
+    out property <color> secondary: dark ? #a3b0c6 : #4c596b;
+    out property <color> muted: dark ? #66758f : #8492a6;
+    out property <color> success: #22c55e;
+    out property <color> warning: #f59e0b;
+    out property <color> error: #ef4444;
+    out property <color> discord: #5865f2;
+
+    out property <length> radius-card: 12px;
+    out property <length> radius-control: 8px;
+    out property <length> pad: 24px;
+    out property <length> card-pad: 20px;
+    out property <length> gap: 20px;
+    out property <length> row-height: compact ? 52px : 62px;
+
+    pure public function tone(index: int) -> color {
+        index == 1 ? success : index == 2 ? warning : index == 3 ? error : index == 4 ? secondary : text
+    }
+}
+
+// Lucide icons (ISC licence), bundled as SVG and tinted where they are used.
+export global Icons {
+    pure public function get(name: string) -> image {
+        if (name == "home") { return @image-url("icons/house.svg"); }
+        if (name == "code") { return @image-url("icons/code-xml.svg"); }
+        if (name == "shield") { return @image-url("icons/shield-check.svg"); }
+        if (name == "layers") { return @image-url("icons/layers.svg"); }
+        if (name == "brush") { return @image-url("icons/paintbrush.svg"); }
+        if (name == "settings") { return @image-url("icons/settings.svg"); }
+        if (name == "sliders") { return @image-url("icons/sliders-horizontal.svg"); }
+        if (name == "info") { return @image-url("icons/info.svg"); }
+        if (name == "play") { return @image-url("icons/play.svg"); }
+        if (name == "grid") { return @image-url("icons/grid-2x2.svg"); }
+        if (name == "folder") { return @image-url("icons/folder.svg"); }
+        if (name == "file") { return @image-url("icons/file-code.svg"); }
+        if (name == "clock") { return @image-url("icons/clock.svg"); }
+        if (name == "gamepad") { return @image-url("icons/gamepad-2.svg"); }
+        if (name == "chevron-right") { return @image-url("icons/chevron-right.svg"); }
+        if (name == "chevron-down") { return @image-url("icons/chevron-down.svg"); }
+        if (name == "external") { return @image-url("icons/external-link.svg"); }
+        if (name == "check") { return @image-url("icons/circle-check.svg"); }
+        if (name == "link") { return @image-url("icons/link.svg"); }
+        if (name == "pause") { return @image-url("icons/pause.svg"); }
+        if (name == "timer") { return @image-url("icons/timer-reset.svg"); }
+        if (name == "plug") { return @image-url("icons/plug.svg"); }
+        if (name == "refresh") { return @image-url("icons/refresh-cw.svg"); }
+        if (name == "copy") { return @image-url("icons/copy.svg"); }
+        if (name == "download") { return @image-url("icons/download.svg"); }
+        if (name == "monitor") { return @image-url("icons/monitor.svg"); }
+        return @image-url("icons/info.svg");
+    }
+}

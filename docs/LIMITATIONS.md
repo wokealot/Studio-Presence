@@ -1,6 +1,6 @@
 # Known limitations
 
-- **Windows only** for the desktop app (Windows 10 and 11, x64 and ARM64). The core builds elsewhere but there's no interface.
+- **Windows only** for the desktop app (Windows 10 and 11, x64 and ARM64). The core and the settings window build on Linux for development, but there's no tray there.
 - **Which Studio window is in front** can't be read from a plugin. "Foreground" session mode matches the Studio window title against place names, and falls back to the most recently active session when titles are ambiguous.
 - **Animation, terrain, UI design, VFX** aren't reported reliably by public Studio APIs, so they aren't auto-detected. Pick them under Presence → *Activity when not scripting*.
 - **Building** is inferred from selecting non-script objects and recorded edits; it fades to "Working in Studio" 3 minutes after the last such action.

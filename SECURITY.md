@@ -24,9 +24,10 @@ The Studio plugin talks to the app over HTTP on `127.0.0.1` (never `0.0.0.0`). L
 - **Pairing.** The app shows a random six-digit code (OS random generator, valid 5 minutes, single use, locks after 5 wrong tries). The plugin exchanges it for a random 256-bit token. No secret is shipped inside the public plugin.
 - **Authentication.** Every endpoint except `/v1/health` needs `Authorization: Bearer <token>`, compared in constant time.
 - **Browser protection.** Requests carrying an `Origin` header are refused, the `Host` header must be `127.0.0.1` or `localhost` (blocks DNS rebinding), only `application/json` bodies are accepted (blocks simple cross-site form posts), and no CORS headers are ever sent.
-- **Input limits.** 4 KB headers, 16 KB bodies, no chunked encoding, 4-second request deadline, 2-second socket timeouts, a rate limit of 60 requests with a refill of 20/s, strict JSON with unknown fields rejected, protocol version checks, and all text from the plugin is stripped of control characters and length-capped.
+- **Input limits.** 4 KB headers, 64 KB bodies, no chunked encoding, 4-second request deadline, 2-second socket timeouts, a rate limit of 60 requests with a refill of 20/s, strict JSON with unknown fields rejected, protocol version checks, and all text from the plugin is stripped of control characters and length-capped.
 - **Sessions** have random IDs and expire after 45 seconds without a heartbeat.
 - **Secrets at rest.** The app stores the token with Windows DPAPI (readable only by your Windows account), separate from `config.json`. Exported settings, logs and diagnostic reports never contain it. Logs contain connection events and error codes only, never project or script names.
+- **Settings window.** The settings window is a separate program that talks to the tray app on the same loopback port, with its own token. That token is regenerated every time the tray app starts and stored with DPAPI, so only programs running as you can read it. It is not accepted on the plugin endpoints, and the plugin token is not accepted on the settings endpoints.
 
 ### Limits of this model
 

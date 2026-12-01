@@ -87,12 +87,33 @@ pub struct Runtime {
     pub update: UpdateStatus,
     pub notice: Option<String>,
     pub shutdown: bool,
+    /// Work the settings window asked for that must run on the tray thread.
+    pub pending: Vec<UiCommand>,
+    /// Bumped to ask an already open settings window to come to the front.
+    pub focus_ui: u32,
+    /// Page the settings window should switch to when it is next brought forward.
+    pub focus_page: Option<String>,
+    /// Latest short message for the settings window, with a counter so repeats show again.
+    pub toast: (u32, String),
     pub reconnect_requested: bool,
     /// Set when a change must reach Discord without waiting for the update interval.
     pub urgent: bool,
 }
 
+/// Requests from the settings window that need the tray process's main thread.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum UiCommand {
+    RestartServer,
+    ExportSettings,
+    ImportSettings,
+    CopyDiagnostics,
+    CheckUpdates,
+    Exit,
+}
+
 pub struct State {
+    /// Token the separate settings window authenticates with.
+    pub ui_token: Option<String>,
     pub config: Config,
     pub sessions: SessionTable,
     pub pairing: Pairing,
@@ -181,6 +202,7 @@ impl Core {
         }
         Core {
             state: Mutex::new(State {
+                ui_token: None,
                 config,
                 sessions: SessionTable::default(),
                 pairing: Pairing::default(),
@@ -307,6 +329,25 @@ impl Core {
         security::clear_token(&self.paths);
         self.log.write("pairing reset");
         self.changed();
+    }
+
+    /// Shows a short message in the settings window.
+    pub fn toast(&self, message: &str) {
+        let mut state = self.lock();
+        state.rt.toast = (state.rt.toast.0.wrapping_add(1), message.to_owned());
+    }
+
+    /// Creates the token the settings window uses and stores it, protected, with the port.
+    pub fn publish_ui_endpoint(&self, port: u16) {
+        // Kept across server restarts so an open settings window stays signed in.
+        let existing = self.lock().ui_token.clone();
+        let Some(token) = existing.or_else(|| security::random_hex(32).ok()) else {
+            return;
+        };
+        if security::store_ui_endpoint(&self.paths, port, &token).is_err() {
+            self.log.write("could not store the settings window token");
+        }
+        self.lock().ui_token = Some(token);
     }
 
     pub fn request_reconnect(&self) {

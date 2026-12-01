@@ -19,4 +19,5 @@ pub mod protocol;
 pub mod security;
 pub mod server;
 pub mod sessions;
+pub mod uiapi;
 pub mod updates;
