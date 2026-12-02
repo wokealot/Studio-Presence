@@ -19,7 +19,7 @@ pub const DISCORD_TEXT_MIN: usize = 2;
 pub const BUTTON_LABEL_MAX: usize = 32;
 pub const BUTTON_URL_MAX: usize = 512;
 pub const MAX_BUTTONS: usize = 2;
-const IDLE_RECHECK: Duration = Duration::from_secs(30);
+const IDLE_RECHECK: Duration = Duration::from_secs(1);
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum Foreground {
@@ -190,7 +190,10 @@ pub fn resolve(config: &Config, sessions: &SessionTable, switches: &Switches, en
     };
     let session = sessions.select(config.sessions.mode, foreground_title);
     let (idle, idle_recheck) = match session {
-        Some(session) => idle_state(config, session, env),
+        Some(session) => {
+            let focused = foreground_title.is_some_and(|title| sessions.len() == 1 || session.matches_window_title(title));
+            idle_state(config, session, env, focused)
+        }
         None => (false, None),
     };
     let kind = session.map(|s| detect_kind(config, s, idle));
@@ -237,7 +240,7 @@ pub fn resolve(config: &Config, sessions: &SessionTable, switches: &Switches, en
 }
 
 /// Whether the session counts as idle, and when to look again.
-fn idle_state(config: &Config, session: &Session, env: &Env) -> (bool, Option<Instant>) {
+fn idle_state(config: &Config, session: &Session, env: &Env, focused: bool) -> (bool, Option<Instant>) {
     if !config.idle.enabled {
         return (false, None);
     }
@@ -245,14 +248,20 @@ fn idle_state(config: &Config, session: &Session, env: &Env) -> (bool, Option<In
     if env.now.saturating_duration_since(session.last_active) < timeout {
         return (false, Some(session.last_active + timeout));
     }
-    let studio_focused = matches!(env.foreground, Foreground::Studio(_));
+    if focused && session.report.kind == ActivityKind::Script && config.idle.behavior == IdleBehavior::ShowIdle {
+        return (false, None);
+    }
     if !config.idle.use_system_input {
         // A playtest produces no editor events; without input information it is never idle.
         return (session.playtest.is_none(), None);
     }
-    let input_recent = studio_focused && env.system_idle.is_some_and(|idle| idle < timeout);
-    let recheck = studio_focused.then(|| env.now + IDLE_RECHECK);
-    (!input_recent, recheck)
+    if focused {
+        if let Some(idle) = env.system_idle.filter(|idle| *idle < timeout) {
+            return (false, Some(env.now + (timeout - idle)));
+        }
+        return (true, Some(env.now + IDLE_RECHECK));
+    }
+    (true, None)
 }
 
 fn detect_kind(config: &Config, session: &Session, idle: bool) -> Kind {

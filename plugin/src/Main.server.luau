@@ -56,14 +56,13 @@ local function StartEditor()
 end
 
 local function StartPlaytest()
-	local Token = Settings.Get(Plugin, "Token", nil)
-	if type(Token) ~= "string" then
+	local Token, Port = Settings.GetConnection(Plugin)
+	if not Token then
 		return
 	end
 
 	local Policy = Privacy.FromWire(Settings.Get(Plugin, "Policy", nil))
 
-	local Port = Settings.GetPort(Plugin)
 	local Mode = if RunService:IsRunMode() then "run" else "play"
 	local Running = true
 

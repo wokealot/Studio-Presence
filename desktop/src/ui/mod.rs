@@ -267,10 +267,7 @@ impl Ui {
         let needed = {
             let state = self.state();
             let config = &state.config;
-            config.enabled
-                && (config.idle.hide_when_unfocused
-                    || config.sessions.mode == SessionMode::Foreground
-                    || (config.idle.enabled && config.idle.use_system_input))
+            config.enabled && (config.idle.hide_when_unfocused || config.sessions.mode == SessionMode::Foreground || config.idle.enabled)
         };
         let hook = self.hook.get();
         if needed && hook.is_null() {
