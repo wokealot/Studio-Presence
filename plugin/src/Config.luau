@@ -3,7 +3,7 @@
 return table.freeze({
 	Name = "StudioPresence",
 	DisplayName = "Studio Presence",
-	Version = "0.2.5",
+	Version = "0.2.6",
 	Protocol = 1,
 	InstalledToken = "STUDIO_PRESENCE_INSTALL_TOKEN",
 	InstalledPort = "STUDIO_PRESENCE_INSTALL_PORT",

@@ -41,14 +41,14 @@ impl Session {
     }
 
     pub(crate) fn matching_window(&self, titles: &[String]) -> Option<usize> {
-        let names = [self.place.place_name.as_deref(), self.place.project_name.as_deref()];
-        titles.iter().position(|title| {
-            let title = title.strip_suffix(" - Roblox Studio").unwrap_or(title);
-            names.iter().flatten().any(|name| {
-                let name = name.trim();
-                !name.is_empty()
-                    && (title.eq_ignore_ascii_case(name) || title.split(" - ").any(|part| part.trim().eq_ignore_ascii_case(name)))
-            })
+        titles.iter().position(|title| self.matches_window_title(title))
+    }
+
+    pub(crate) fn matches_window_title(&self, title: &str) -> bool {
+        let title = title.strip_suffix(" - Roblox Studio").unwrap_or(title);
+        [self.place.place_name.as_deref(), self.place.project_name.as_deref()].into_iter().flatten().any(|name| {
+            let name = name.trim();
+            !name.is_empty() && (title.eq_ignore_ascii_case(name) || title.split(" - ").any(|part| part.trim().eq_ignore_ascii_case(name)))
         })
     }
 

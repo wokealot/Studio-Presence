@@ -313,6 +313,30 @@ fn idle_behaviours() {
 }
 
 #[test]
+fn a_focused_script_stays_visible_and_idle_recovery_checks_again_in_one_second() {
+    let (core, token, id) = editing_core("focus-idle", sharing_config());
+    let mut later = env_at(Instant::now() + Duration::from_secs(301));
+    later.foreground = Foreground::Studio("Anime RPG - Roblox Studio".into());
+    later.system_idle = Some(Duration::from_secs(301));
+    core.lock().sessions.get_mut(&id).unwrap().last_seen = later.now;
+
+    let Desired::Show(activity) = core.lock().resolve(&later).0.desired else { panic!() };
+    assert_eq!(activity.details.as_deref(), Some("In Anime RPG"));
+
+    call(&core, "POST", "/v1/session/activity", Some(&token), json!({ "session_id": id, "activity": { "kind": "studio" } }));
+    core.lock().sessions.get_mut(&id).unwrap().last_seen = later.now;
+    let resolved = core.lock().resolve(&later).0;
+    let Desired::Show(activity) = resolved.desired else { panic!() };
+    assert_eq!(activity.details.as_deref(), Some("Idle in Roblox Studio"));
+    assert_eq!(resolved.deadline, Some(later.now + Duration::from_secs(1)));
+
+    later.now += Duration::from_secs(1);
+    later.system_idle = Some(Duration::ZERO);
+    let Desired::Show(activity) = core.lock().resolve(&later).0.desired else { panic!() };
+    assert_eq!(activity.details.as_deref(), Some("Not in a script"));
+}
+
+#[test]
 fn recent_windows_input_in_studio_prevents_idle() {
     let (core, _, _) = editing_core("input", sharing_config());
     let mut later = env_at(Instant::now() + Duration::from_secs(301));

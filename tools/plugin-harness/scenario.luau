@@ -43,6 +43,31 @@ Expect(Last().Companion == "Connected", "pairs and connects")
 Expect(type(FakePlugin:GetSetting("StudioPresence.Token")) == "string", "stores the token in plugin settings")
 Expect(Last().Discord ~= nil, "learns the Discord status from the app")
 
+local Reopened = false
+HttpOverride = function(Request)
+	if string.find(Request.Url, "/v1/session/connect", 1, true) then
+		Reopened = true
+	end
+	return nil
+end
+Manager.Reconnect()
+Run(1)
+HttpOverride = nil
+Expect(not Reopened and Last().Companion == "Connected", "refreshing a connected session preserves its ID")
+
+local SentActive
+HttpOverride = function(Request)
+	if string.find(Request.Url, "/v1/session/activity", 1, true) then
+		SentActive = __json_decode(Request.Body).activity.active
+	end
+	return nil
+end
+Manager.Submit("Working in Studio", { kind = "studio", active = true })
+Manager.Submit("Working in Studio", { kind = "studio", active = false })
+Run(0.2)
+HttpOverride = nil
+Expect(SentActive == true, "a passive refresh does not erase pending user activity")
+
 local Services = game:GetService("ServerScriptService")
 local Folder = Instance("Folder", "Services", Services)
 local Combat = Instance("ModuleScript", "CombatService", Folder)
@@ -131,6 +156,14 @@ local Bar = Document(nil, { "" }, true)
 Editor.TextDocumentDidChange:Fire(Bar, {})
 Run(2)
 Expect(Last().Activity == "Using the command bar", "command bar use is detected")
+
+local Inventory = Instance("ModuleScript", "Inventory", Folder)
+local InventoryDoc = Document(Inventory, Lines)
+Editor.Documents[Inventory] = InventoryDoc
+game:GetService("StudioService").ActiveScript = Inventory
+Run(0.2)
+Expect(Last().Activity == "Viewing Inventory", "switching to a script immediately clears command bar activity")
+game:GetService("StudioService").ActiveScript = nil
 
 local RejectedAt
 local RetriedAt

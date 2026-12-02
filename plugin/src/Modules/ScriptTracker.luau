@@ -104,7 +104,11 @@ local function Start(OnChanged : (Active : boolean) -> ()): Trove.Trove
 		EditedAt = -math.huge
 
 		local Source = StudioService.ActiveScript
-		ActiveScript = if Source and Source:IsA("LuaSourceContainer") then Source else nil
+		local Current = if Source and Source:IsA("LuaSourceContainer") then Source else nil
+		if Current and Current ~= ActiveScript then
+			CommandBarAt = -math.huge
+		end
+		ActiveScript = Current
 		ActiveDocument = if ActiveScript then FindDocument(ActiveScript) else nil
 
 		local Tracked = ActiveScript
@@ -127,6 +131,7 @@ local function Start(OnChanged : (Active : boolean) -> ()): Trove.Trove
 
 				Line = CursorLine
 				Column = ToColumn(Document, CursorLine, Character)
+				CommandBarAt = -math.huge
 				OnChanged(true)
 			end)
 		end
@@ -162,6 +167,7 @@ local function Start(OnChanged : (Active : boolean) -> ()): Trove.Trove
 		end
 
 		EditedAt = os.clock()
+		CommandBarAt = -math.huge
 		OnChanged(true)
 	end)
 	Cleaner:Add(task.spawn(function()
@@ -188,6 +194,7 @@ local function Start(OnChanged : (Active : boolean) -> ()): Trove.Trove
 			local OldLine, OldColumn = Line, Column
 			ReadCursor(Document)
 			if Line ~= OldLine or Column ~= OldColumn then
+				CommandBarAt = -math.huge
 				OnChanged(true)
 			end
 		end

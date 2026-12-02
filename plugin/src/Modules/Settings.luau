@@ -26,8 +26,17 @@ local function GetPort(Plugin : Plugin): number
 	return math.floor(Port)
 end
 
+local function GetConnection(Plugin : Plugin): (string?, number)
+	local Stored = Get(Plugin, "Token", nil)
+	local Installed = if #Config.InstalledToken == 64 then Config.InstalledToken else nil
+	local Token = if type(Stored) == "string" then Stored else Installed
+	local Port = if Installed and Token == Installed then tonumber(Config.InstalledPort) or Config.DefaultPort else GetPort(Plugin)
+
+	return Token, Port
+end
+
 return table.freeze({
 	Get = Get,
 	Set = Set,
-	GetPort = GetPort,
+	GetConnection = GetConnection,
 })

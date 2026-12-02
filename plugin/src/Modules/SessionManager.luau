@@ -36,12 +36,10 @@ local function Start(Plugin : Plugin, OnStatus : (Status : Status) -> (), Rebuil
 	local Running = true
 	local Sleeper : thread? = nil
 
-	local Stored = Settings.Get(Plugin, "Token", nil)
 	local InstalledToken = if #Config.InstalledToken == 64 then Config.InstalledToken else nil
-	local Token : string? = if type(Stored) == "string" then Stored else InstalledToken
+	local Token, Port = Settings.GetConnection(Plugin)
 	local Enabled : boolean = Settings.Get(Plugin, "Enabled", true)
 	local Policy = Privacy.FromWire(Settings.Get(Plugin, "Policy", nil))
-	local Port = if InstalledToken and Token == InstalledToken then tonumber(Config.InstalledPort) or Config.DefaultPort else Settings.GetPort(Plugin)
 
 	local SessionId : string? = nil
 	local Heartbeat = Config.HeartbeatSeconds
@@ -53,6 +51,7 @@ local function Start(Plugin : Plugin, OnStatus : (Status : Status) -> (), Rebuil
 	local ActivityWire : { [string]: any } = { kind = "studio" }
 	local ActivityLabel = "Working in Studio"
 	local Dirty = true
+	local PendingActive = false
 	local RetryActivityAt = -math.huge
 	local PlaceDirty = true
 	local PendingPair : string? = nil
@@ -260,7 +259,11 @@ local function Start(Plugin : Plugin, OnStatus : (Status : Status) -> (), Rebuil
 	local function PushActivity(): number
 		Dirty = false
 
-		local Payload : { [string]: any } = { session_id = SessionId, activity = ActivityWire }
+		local Active = PendingActive
+		PendingActive = false
+		local Activity = table.clone(ActivityWire)
+		Activity.active = Active
+		local Payload : { [string]: any } = { session_id = SessionId, activity = Activity }
 		local IncludePlace = PlaceDirty
 		PlaceDirty = false
 		if IncludePlace then
@@ -270,12 +273,14 @@ local function Start(Plugin : Plugin, OnStatus : (Status : Status) -> (), Rebuil
 		local Result, Wait = Send("/v1/session/activity", Payload)
 		if Wait then
 			Dirty = true
+			PendingActive = PendingActive or Active
 			PlaceDirty = PlaceDirty or IncludePlace
 
 			return Wait
 		end
 		if Result.Status == 429 or Result.Status >= 500 then
 			Dirty = true
+			PendingActive = PendingActive or Active
 			PlaceDirty = PlaceDirty or IncludePlace
 			local Delay = if Result.Status == 429 then 0.25 else Config.RetryMin
 			RetryActivityAt = os.clock() + Delay
@@ -398,6 +403,7 @@ local function Start(Plugin : Plugin, OnStatus : (Status : Status) -> (), Rebuil
 		Submit = function(Label : string, Wire : { [string]: any })
 			ActivityLabel = Label
 			ActivityWire = Wire
+			PendingActive = PendingActive or Wire.active == true
 			Dirty = true
 			Status.Activity = Label
 			OnStatus(table.clone(Status))
@@ -433,10 +439,16 @@ local function Start(Plugin : Plugin, OnStatus : (Status : Status) -> (), Rebuil
 			Wake()
 		end,
 		Reconnect = function()
-			SessionId = nil
+			local CurrentToken, CurrentPort = Settings.GetConnection(Plugin)
+			if Token ~= CurrentToken or Port ~= CurrentPort then
+				SessionId = nil
+			end
+
+			Token, Port = CurrentToken, CurrentPort
 			Incompatible = false
 			Backoff = Config.RetryMin
-			Port = Settings.GetPort(Plugin)
+			RetryActivityAt = -math.huge
+			Dirty = true
 			Wake()
 		end,
 		Refresh = function()
