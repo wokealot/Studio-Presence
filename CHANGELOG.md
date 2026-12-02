@@ -6,6 +6,7 @@ All notable changes are listed here. The project follows [Semantic Versioning](h
 
 - Keep a focused script visible and recover from idle sooner.
 - Preserve activity through refreshes and clear command bar status when you return to a script.
+- Coalesce cursor bursts while sending script and place changes immediately.
 - Keep the selected session on reconnect and use the bundled credentials for playtests.
 
 ## 0.2.5

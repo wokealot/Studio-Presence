@@ -53,6 +53,8 @@ local function Start(Plugin : Plugin, OnStatus : (Status : Status) -> (), Rebuil
 	local Dirty = true
 	local PendingActive = false
 	local RetryActivityAt = -math.huge
+	local LastActivityAt = -math.huge
+	local LastActivityLabel : string? = nil
 	local PlaceDirty = true
 	local PendingPair : string? = nil
 	local PendingSettings : { [string]: any }? = nil
@@ -256,6 +258,14 @@ local function Start(Plugin : Plugin, OnStatus : (Status : Status) -> (), Rebuil
 		return 0
 	end
 
+	local function ActivityDue(): number
+		if PlaceDirty or ActivityLabel ~= LastActivityLabel then
+			return RetryActivityAt
+		end
+
+		return math.max(RetryActivityAt, LastActivityAt + Config.CursorSendInterval)
+	end
+
 	local function PushActivity(): number
 		Dirty = false
 
@@ -270,6 +280,8 @@ local function Start(Plugin : Plugin, OnStatus : (Status : Status) -> (), Rebuil
 			Payload.place = ProjectTracker.ToWire(ProjectTracker.GetPlace(), Policy.SendProject)
 		end
 
+		LastActivityAt = os.clock()
+		LastActivityLabel = ActivityLabel
 		local Result, Wait = Send("/v1/session/activity", Payload)
 		if Wait then
 			Dirty = true
@@ -364,7 +376,7 @@ local function Start(Plugin : Plugin, OnStatus : (Status : Status) -> (), Rebuil
 		end
 
 		if Dirty then
-			local Delay = RetryActivityAt - os.clock()
+			local Delay = ActivityDue() - os.clock()
 			if Delay > 0 then
 				return Delay
 			end
@@ -383,7 +395,7 @@ local function Start(Plugin : Plugin, OnStatus : (Status : Status) -> (), Rebuil
 	Cleaner:Add(task.spawn(function()
 		while Running do
 			local Wait = Step()
-			local Busy = PendingPair ~= nil or (SessionId ~= nil and (PendingSettings ~= nil or (Dirty and os.clock() >= RetryActivityAt)))
+			local Busy = PendingPair ~= nil or (SessionId ~= nil and (PendingSettings ~= nil or (Dirty and os.clock() >= ActivityDue())))
 			if Wait > 0 and Running and not Busy then
 				Sleep(Wait)
 			end
@@ -448,6 +460,7 @@ local function Start(Plugin : Plugin, OnStatus : (Status : Status) -> (), Rebuil
 			Incompatible = false
 			Backoff = Config.RetryMin
 			RetryActivityAt = -math.huge
+			LastActivityAt = -math.huge
 			Dirty = true
 			Wake()
 		end,

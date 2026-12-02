@@ -11,6 +11,7 @@ return table.freeze({
 	DefaultPort = 47821,
 	HeartbeatSeconds = 15,
 	CursorDebounce = 0.05,
+	CursorSendInterval = 0.25,
 	EditingHold = 120,
 	BuildHold = 180,
 	CommandBarHold = 30,

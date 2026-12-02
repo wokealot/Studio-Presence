@@ -64,7 +64,7 @@ HttpOverride = function(Request)
 end
 Manager.Submit("Working in Studio", { kind = "studio", active = true })
 Manager.Submit("Working in Studio", { kind = "studio", active = false })
-Run(0.2)
+Run(0.4)
 HttpOverride = nil
 Expect(SentActive == true, "a passive refresh does not erase pending user activity")
 
@@ -103,7 +103,7 @@ Expect(HttpCount == ReportsBefore, "a failed poll sends no replacement activity"
 Doc.GetSelection = ReadSelection
 
 local Burst = HttpCount - Before
-Expect(Burst >= 20 and Burst <= 49, `49 cursor moves over 2.5s became {Burst} requests`)
+Expect(Burst >= 8 and Burst <= 13, `49 cursor moves over 2.5s became {Burst} requests`)
 
 RealSleep(20.1)
 Editor.TextDocumentDidChange:Fire(Doc, {})
