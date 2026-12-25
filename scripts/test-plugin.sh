@@ -14,6 +14,9 @@ python3 "$ROOT/scripts/mock_discord.py" "$WORK/runtime/discord-ipc-0" > "$WORK/d
 (cd "$ROOT/desktop" && cargo build -q)
 (cd "$ROOT/tools/plugin-harness" && cargo build -q)
 
+# Fast, deterministic regressions before the live companion scenario.
+"$ROOT/tools/plugin-harness/target/debug/plugin-harness" "$ROOT/plugin/src" "$ROOT/tools/plugin-harness/compatibility.luau" "$PORT" 000000
+
 APPDATA= LOCALAPPDATA= XDG_CONFIG_HOME="$WORK/config" XDG_DATA_HOME="$WORK/data" XDG_RUNTIME_DIR="$WORK/runtime" \
   "$ROOT/desktop/target/debug/StudioPresence" --pair > "$WORK/app.log" 2>&1 &
 for _ in $(seq 50); do grep -q "pairing code" "$WORK/app.log" && break; sleep 0.1; done

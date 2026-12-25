@@ -41,6 +41,6 @@ The installer and the app already install the plugin locally, so this is only fo
 2. Upload `assets/brand/plugin-toolbar.png` as an image (Creator Dashboard → Development Items → Decals), copy its asset ID into `ToolbarIcon = "rbxassetid://<id>"` in `plugin/src/Config.luau`, rebuild.
 3. In Studio, drag `StudioPresence.rbxm` into the Explorer (e.g. ServerStorage), right-click it → **Save as Local Plugin** to test, then **Publish as Plugin…**. Fill in title, description (say it needs the free desktop app and link to Releases), and the icon. Choose Free and Public.
 4. Put the store URL into `PLUGIN_STORE_URL` in `desktop/src/brand.rs` and remove the model from your place.
-5. Users of the store version will see Studio's HTTP permission prompt for `127.0.0.1` once; the bundled local copy doesn't. Don't install both, or each Studio window connects twice.
+5. Users of the store version will see Studio's HTTP permission prompt for `localhost` once; the bundled local copy doesn't. Don't install both, or each Studio window connects twice.
 
 Renaming the project: change `desktop/src/brand.rs`, `plugin/src/Config.luau`, the `!define APP` in `installer/StudioPresence.nsi`, and the repository name.

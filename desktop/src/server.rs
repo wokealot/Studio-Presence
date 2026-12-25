@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 
-use crate::app::{Core, ServerStatus};
+use crate::app::{Core, ServerStatus, State};
 use crate::brand;
 use crate::config::unix_now;
 use crate::http::{self, ReadError, Request, Response};
@@ -195,14 +195,14 @@ fn route_inner(core: &Core, request: &Request, now: Instant) -> (Response, bool)
         }
         "/v1/session/activity" => {
             let body = body!(ActivityRequest);
-            let config = state.config.clone();
-            let Some(session) = state.sessions.get_mut(&body.session_id) else {
+            let State { config, sessions, .. } = &mut *state;
+            let Some(session) = sessions.get_mut(&body.session_id) else {
                 return unknown_session();
             };
             if let Some(place) = body.place {
                 session.place = place.sanitized();
             }
-            session.apply_report(body.activity.sanitized(), now, unix, &config);
+            session.apply_report(body.activity.sanitized(), now, unix, config);
             (json(200, &SyncResponse { sync: state.sync(now) }), true)
         }
         "/v1/session/heartbeat" => {
@@ -223,8 +223,8 @@ fn route_inner(core: &Core, request: &Request, now: Instant) -> (Response, bool)
         }
         "/v1/playtest" => {
             let body = body!(PlaytestRequest);
-            let config = state.config.clone();
-            let matched = state.sessions.set_playtest(&body.place.sanitized(), body.mode, now, unix, &config);
+            let State { config, sessions, .. } = &mut *state;
+            let matched = sessions.set_playtest(&body.place.sanitized(), body.mode, now, unix, config);
             (json(200, &serde_json::json!({ "matched": matched })), matched)
         }
         _ => {

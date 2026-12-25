@@ -58,6 +58,7 @@ local function Start(Plugin : Plugin, OnStatus : (Status : Status) -> (), Rebuil
 	local PlaceDirty = true
 	local PendingPair : string? = nil
 	local PendingSettings : { [string]: any }? = nil
+	local RetrySettingsAt = -math.huge
 
 	local Status : Status = {
 		Companion = "Connecting",
@@ -67,6 +68,25 @@ local function Start(Plugin : Plugin, OnStatus : (Status : Status) -> (), Rebuil
 		Paired = Token ~= nil,
 		Port = Port,
 	}
+
+	local LastPublished : Status? = nil
+	local function PublishStatus(Force : boolean?)
+		local Previous = LastPublished
+		if not Force and Previous
+			and Previous.Companion == Status.Companion
+			and Previous.Message == Status.Message
+			and Previous.Discord == Status.Discord
+			and Previous.Activity == Status.Activity
+			and Previous.Enabled == Status.Enabled
+			and Previous.Sharing == Status.Sharing
+			and Previous.PrivacyMode == Status.PrivacyMode
+			and Previous.Paired == Status.Paired
+			and Previous.Port == Status.Port then
+			return
+		end
+		LastPublished = table.clone(Status)
+		OnStatus(table.clone(Status))
+	end
 
 	local function Emit(Companion : string, Message : string)
 		Status.Companion = Companion
@@ -78,7 +98,7 @@ local function Start(Plugin : Plugin, OnStatus : (Status : Status) -> (), Rebuil
 		Status.Discord = if Sync then (if Sync.discord_connected then "Connected" else "Not connected") else nil
 		Status.Sharing = if Sync then Sync.enabled and not Sync.paused else nil
 		Status.PrivacyMode = if Sync then Sync.privacy_mode else nil
-		OnStatus(table.clone(Status))
+		PublishStatus()
 	end
 
 	local function Wake()
@@ -237,15 +257,35 @@ local function Start(Plugin : Plugin, OnStatus : (Status : Status) -> (), Rebuil
 		return 0
 	end
 
+	local function RequeueSettings(Payload : { [string]: any })
+		-- A newer click can arrive while RequestAsync yields. Never overwrite it
+		-- with the older values from the failed request.
+		for Key, Value in PendingSettings or {} do
+			Payload[Key] = Value
+		end
+		PendingSettings = Payload
+	end
+
 	local function PushSettings(): number
 		local Payload = PendingSettings :: { [string]: any }
 		PendingSettings = nil
 
 		local Result, Wait = Send("/v1/settings", Payload)
 		if Wait then
+			if Token and Wait < math.huge then
+				RequeueSettings(Payload)
+			end
 			return Wait
 		end
 
+		if Result.Status == 429 or Result.Status >= 500 then
+			RequeueSettings(Payload)
+			local Delay = if Result.Status == 429 then 0.25 else Config.RetryMin
+			RetrySettingsAt = os.clock() + Delay
+			return Delay
+		end
+
+		RetrySettingsAt = -math.huge
 		if Result.Status ~= 200 then
 			Emit("Connected", Result.Message)
 
@@ -371,14 +411,15 @@ local function Start(Plugin : Plugin, OnStatus : (Status : Status) -> (), Rebuil
 			return Connect()
 		end
 
-		if PendingSettings then
+		local SettingsDelay = if PendingSettings then RetrySettingsAt - os.clock() else math.huge
+		if SettingsDelay <= 0 then
 			return PushSettings()
 		end
 
 		if Dirty then
 			local Delay = ActivityDue() - os.clock()
 			if Delay > 0 then
-				return Delay
+				return math.min(Delay, SettingsDelay)
 			end
 
 			return PushActivity()
@@ -386,16 +427,17 @@ local function Start(Plugin : Plugin, OnStatus : (Status : Status) -> (), Rebuil
 
 		local Due = LastContact + Heartbeat - os.clock()
 		if Due > 0 then
-			return Due
+			return math.min(Due, SettingsDelay)
 		end
 
-		return PushHeartbeat()
+		return math.min(PushHeartbeat(), SettingsDelay)
 	end
 
 	Cleaner:Add(task.spawn(function()
 		while Running do
 			local Wait = Step()
-			local Busy = PendingPair ~= nil or (SessionId ~= nil and (PendingSettings ~= nil or (Dirty and os.clock() >= ActivityDue())))
+			local Now = os.clock()
+			local Busy = PendingPair ~= nil or (SessionId ~= nil and ((PendingSettings ~= nil and Now >= RetrySettingsAt) or (Dirty and Now >= ActivityDue())))
 			if Wait > 0 and Running and not Busy then
 				Sleep(Wait)
 			end
@@ -418,7 +460,7 @@ local function Start(Plugin : Plugin, OnStatus : (Status : Status) -> (), Rebuil
 			PendingActive = PendingActive or Wire.active == true
 			Dirty = true
 			Status.Activity = Label
-			OnStatus(table.clone(Status))
+			PublishStatus()
 			Wake()
 		end,
 		PlaceChanged = function()
@@ -465,7 +507,7 @@ local function Start(Plugin : Plugin, OnStatus : (Status : Status) -> (), Rebuil
 			Wake()
 		end,
 		Refresh = function()
-			OnStatus(table.clone(Status))
+			PublishStatus(true)
 		end,
 		GetPolicy = function(): Privacy.Policy
 			return Policy

@@ -21,7 +21,7 @@ While a Studio session is connected, the tray checks whether Roblox Studio is st
 
 ## The local connection
 
-The Studio plugin talks to the app over HTTP on `127.0.0.1` (never `0.0.0.0`). Localhost isn't automatically safe, so:
+The Studio plugin talks to the app over HTTP using `localhost`; the app listens on `127.0.0.1` only (never `0.0.0.0`). Localhost isn't automatically safe, so:
 
 - **Pairing.** The app shows a random six-digit code (OS random generator, valid 5 minutes, single use, locks after 5 wrong tries). The plugin exchanges it for a random 256-bit token. No secret is shipped inside the public plugin. The app installs a private local copy of the bundled plugin with a per-install token to connect without a code. The installed plugin file contains that token and should stay on your machine.
 - **Authentication.** Every endpoint except `/v1/health` needs `Authorization: Bearer <token>`, compared in constant time.

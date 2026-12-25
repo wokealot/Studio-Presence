@@ -2,6 +2,14 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org).
 
+## 0.2.7
+
+- Restore local plugin connectivity on current Roblox Studio versions by using `localhost`.
+- Avoid repeatedly reading the same source line while the cursor is stationary, without slowing cursor updates or breaking Unicode positions.
+- Skip redundant plugin panel redraws while cursor-only activity is changing.
+- Retry transient failures when changing privacy or sharing settings, preserving the newest user choice.
+- Reduce temporary allocations for incoming activity and playtest reports without changing the wire protocol.
+
 ## 0.2.6
 
 - Keep a focused script visible and recover from idle sooner.

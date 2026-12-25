@@ -52,7 +52,7 @@ In **Settings → General**, choose **Check now** and **Update and restart**. Tu
 | Symptom | Fix |
 |---|---|
 | Studio panel says **Offline** | Is the app running (tray icon)? Do both sides use the same port (Advanced → Local port)? |
-| Studio asks to allow `127.0.0.1` | Allow it. That's the app on your own PC. (Only happens with the Creator Store copy; the bundled plugin doesn't ask.) |
+| Studio asks to allow `localhost` | Allow it. That's the app on your own PC. (Only happens with the Creator Store copy; the bundled plugin doesn't ask.) |
 | **Not paired** | In **About**, choose **Install plugin**, then restart Roblox Studio. |
 | Discord shows nothing | Discord desktop app must be running (not the browser). Settings → Activity Privacy → *Share my activity* must be on. Check the app isn't paused or in a hidden project rule. |
 | **Port already in use** | Another program has 47821. Pick another port in **Advanced → Local port → Restart**, then install the bundled plugin again and restart Studio. |

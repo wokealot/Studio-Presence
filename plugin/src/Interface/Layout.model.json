@@ -1563,7 +1563,7 @@
           "className": "TextLabel",
           "name": "Trouble",
           "properties": {
-            "Text": "Stuck on Offline? Check the app is running and the port matches. Asked to allow 127.0.0.1? Allow it: that is the app on your own PC. Nothing in your game is changed.",
+            "Text": "Stuck on Offline? Check the app is running and the port matches. Asked to allow localhost? Allow it: that is the app on your own PC. Nothing in your game is changed.",
             "TextSize": 13,
             "FontFace": {
               "Font": {

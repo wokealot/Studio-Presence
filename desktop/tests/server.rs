@@ -179,6 +179,9 @@ fn real_socket_round_trip_and_limits() {
     let reply = raw_http(port, format!("GET /v1/health HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\r\n").as_bytes());
     assert!(reply.starts_with("HTTP/1.1 200"), "{reply}");
     assert!(!reply.to_lowercase().contains("access-control"));
+    let reply = raw_http(port, format!("GET /v1/health HTTP/1.1\r\nHost: localhost:{port}\r\n\r\n").as_bytes());
+    assert!(reply.starts_with("HTTP/1.1 200"), "{reply}");
+    assert!(!reply.to_lowercase().contains("access-control"));
     let oversized = format!(
         "POST /v1/pair HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n",
         MAX_BODY_BYTES + 1

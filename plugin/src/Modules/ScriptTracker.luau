@@ -20,6 +20,7 @@ local ActiveScript : LuaSourceContainer? = nil
 local ActiveDocument : ScriptDocument? = nil
 local Line : number? = nil
 local Column : number? = nil
+local RawCharacter : number? = nil
 local EditedAt = -math.huge
 local CommandBarAt = -math.huge
 
@@ -38,18 +39,31 @@ local function IsCommandBar(Document : ScriptDocument): boolean
 	return Ok and Result == true
 end
 
-local function ToColumn(Document : ScriptDocument, CursorLine : number, Character : number): number
+local function ToColumn(Document : ScriptDocument, CursorLine : number, Character : number): number?
 	local Ok, Text = pcall(Document.GetLine, Document, CursorLine)
 	if not Ok or type(Text) ~= "string" then
-		return Character
+		return nil
 	end
 
 	local Length = utf8.len(string.sub(Text, 1, math.max(Character - 1, 0)))
 	if not Length then
-		return Character
+		return nil
 	end
 
 	return Length + 1
+end
+
+local function SetCursor(Document : ScriptDocument, CursorLine : number, Character : number)
+	-- The fallback poll still detects missed signals, but identical selections do
+	-- not need another Studio API call or UTF-8 conversion.
+	if Line == CursorLine and RawCharacter == Character then
+		return
+	end
+
+	local Converted = ToColumn(Document, CursorLine, Character)
+	Line = CursorLine
+	Column = Converted or Character
+	RawCharacter = if Converted then Character else nil
 end
 
 local function ReadCursor(Document : ScriptDocument)
@@ -58,8 +72,7 @@ local function ReadCursor(Document : ScriptDocument)
 		return
 	end
 
-	Line = CursorLine
-	Column = ToColumn(Document, CursorLine, Character)
+	SetCursor(Document, CursorLine, Character)
 end
 
 local function GetSnapshot(): Snapshot?
@@ -100,7 +113,7 @@ local function Start(OnChanged : (Active : boolean) -> ()): Trove.Trove
 
 	local function Bind()
 		Bound:Clean()
-		Line, Column = nil, nil
+		Line, Column, RawCharacter = nil, nil, nil
 		EditedAt = -math.huge
 
 		local Source = StudioService.ActiveScript
@@ -129,8 +142,7 @@ local function Start(OnChanged : (Active : boolean) -> ()): Trove.Trove
 					return
 				end
 
-				Line = CursorLine
-				Column = ToColumn(Document, CursorLine, Character)
+				SetCursor(Document, CursorLine, Character)
 				CommandBarAt = -math.huge
 				OnChanged(true)
 			end)
@@ -166,6 +178,9 @@ local function Start(OnChanged : (Active : boolean) -> ()): Trove.Trove
 			return
 		end
 
+		-- The text may have changed at the same byte position.
+		RawCharacter = nil
+		ReadCursor(Document)
 		EditedAt = os.clock()
 		CommandBarAt = -math.huge
 		OnChanged(true)
