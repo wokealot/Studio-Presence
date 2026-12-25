@@ -89,3 +89,15 @@ Get-Process Studio Presence | Select-Object @{n='PrivateMB';e={[math]::Round($_.
 ```
 
 Or run `scripts/benchmark.ps1`, which also times startup and samples CPU with the window closed and open. Please share results in an issue: real Windows numbers are welcome.
+
+## v0.2.7 hot-path regression measurements
+
+Linux x86-64, Rust 1.101, release profile, in-process authenticated routing of the same script activity request (five runs of 10,000 requests; excludes TCP, Discord, and the Windows GUI). `cargo run --release --example route_bench` from `desktop/` reproduces the measurements.
+
+| Activity report | v0.2.6 | v0.2.7 candidate |
+|---|---:|---:|
+| Heap allocation/reallocation calls | 19 | 6 |
+| Requested allocation bytes | 683 | 447 |
+| Median of run averages | 2.54 µs | 2.20 µs |
+
+This is about 68% fewer allocation calls and 35% fewer requested bytes in this route, not a claim about overall RAM or end-to-end latency. The mock Studio regression also verifies that stationary selections perform no repeat source-line fetches and 40 cursor-only submissions don't redraw unchanged panel status while activity requests still reach the companion. No live Windows or Studio measurement was performed for these changes.

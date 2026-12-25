@@ -1,7 +1,7 @@
 # Architecture
 
 ```
-Roblox Studio plugin (Luau)  --HTTP 127.0.0.1-->  Desktop app (Rust)  --named pipe-->  Discord
+Roblox Studio plugin (Luau)  --HTTP localhost-->  Desktop app (Rust)  --named pipe-->  Discord
  tracks editor & activity                          sessions, privacy,                   discord-ipc-0..9
  filters by policy                                 templates, rate limits
 ```
@@ -48,7 +48,7 @@ Nothing is inserted into your place: the plugin only reads.
 
 ## Protocol v1
 
-All requests: `POST`, `Content-Type: application/json`, `Host: 127.0.0.1:<port>`, `Authorization: Bearer <token>` (except health and pair).
+All requests: `POST`, `Content-Type: application/json`, `Host: localhost:<port> (the server also accepts 127.0.0.1 for older clients)`, `Authorization: Bearer <token>` (except health and pair).
 
 | Endpoint | Body | Reply |
 |---|---|---|
